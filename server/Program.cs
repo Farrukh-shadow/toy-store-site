@@ -1,0 +1,31 @@
+using System.Text;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using ToyStore.Api.Models;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddDbContext<ToyStoreContext>(o =>
+    o.UseNpgsql(builder.Configuration.GetConnectionString("Db")));
+builder.Services.AddControllers();
+builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
+    o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = false,
+        ValidateAudience = false,
+        ValidateLifetime = true,
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(builder.Configuration["Jwt:Key"]!)),
+        RoleClaimType = System.Security.Claims.ClaimTypes.Role
+    });
+builder.Services.AddAuthorization();
+
+var app = builder.Build();
+app.UseCors();
+app.UseDefaultFiles();
+app.UseStaticFiles();   
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapControllers();
+app.Run();
