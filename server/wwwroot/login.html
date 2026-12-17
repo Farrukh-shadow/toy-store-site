@@ -1,0 +1,102 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Авторизация — SCP Toy Store</title>
+
+    <link rel="stylesheet" href="css/login.css">
+
+    <script src="js/api.js" defer></script>
+    <script src="js/auth.js" defer></script>
+</head>
+
+<body>
+
+    <main class="auth-screen">
+
+        <!-- Персонаж на заднем плане -->
+        <img
+            src="images/purple-monster1.png"
+            class="auth-character"
+            alt=""
+        >
+
+        <!-- Основная форма -->
+        <section class="auth-content">
+
+            <div class="auth-title">
+                <h1 id="authTitle">
+                    Введите адрес почты и пароль для продолжения
+                </h1>
+            </div>
+
+            <form id="authForm" class="auth-form">
+
+                <label class="auth-field" id="nameField" hidden>
+                    <span>Имя</span>
+                    <input
+                        type="text"
+                        id="fullName"
+                        placeholder="Ваше имя"
+                        autocomplete="name"
+                    >
+                </label>
+
+                <label class="auth-field">
+                    <span>Email</span>
+                    <input
+                        type="email"
+                        id="email"
+                        placeholder="email.com"
+                        required
+                        autocomplete="email"
+                    >
+                </label>
+
+                <label class="auth-field">
+                    <span>Пароль</span>
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="пароль"
+                        minlength="6"
+                        required
+                        autocomplete="current-password"
+                    >
+                </label>
+
+                <p id="authError" class="auth-error"></p>
+
+                <button type="submit" class="auth-submit" id="submitBtn">
+                    Войти
+                </button>
+
+            </form>
+
+            <button type="button" class="google-button" id="googleBtn">
+                ВОЙТИ С ПОМОЩЬЮ GOOGLE
+            </button>
+
+            <a href="#" id="toggleMode" class="auth-toggle">
+                Нет аккаунта? Регистрация
+            </a>
+
+            <a href="welcome.html" class="guest-link">
+                Войти как гость
+            </a>
+
+        </section>
+
+        <!-- Назад -->
+        <a href="welcome.html" class="back-button">
+            Назад
+        </a>
+
+    </main>
+
+</body>
+</html>

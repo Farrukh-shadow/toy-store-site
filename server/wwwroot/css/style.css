@@ -1,0 +1,257 @@
+:root {
+    color-scheme: light;
+    font-family: Arial, Helvetica, sans-serif;
+    color: #080808;
+    background: #ffffff;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    width: 100%;
+    min-width: 320px;
+    min-height: 100%;
+    margin: 0;
+}
+
+body {
+    min-height: 100vh;
+    min-height: 100svh;
+    background: #ffffff;
+}
+
+.welcome-screen {
+    position: relative;
+    display: flex;
+    min-height: 100vh;
+    min-height: 100svh;
+    flex-direction: column;
+    align-items: center;
+    overflow: hidden;
+    padding: 4.5vh 20px 28px;
+    isolation: isolate;
+}
+
+/* Иллюстрации расположены по краям, как в исходном макете. */
+.decoration {
+    position: absolute;
+    z-index: -1;
+    display: block;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    opacity: 0.7;
+}
+
+.decoration-dino {
+    top: 3.5%;
+    left: 3.5%;
+    width: 23.9%;
+    max-height: 37%;
+}
+
+.decoration-star {
+    top: 0;
+    right: 2.5%;
+    width: 29%;
+    max-height: 49%;
+}
+
+.decoration-purple {
+    bottom: -1%;
+    left: -1%;
+    width: 37%;
+    max-height: 57%;
+}
+
+.decoration-hooded {
+    right: 1.5%;
+    bottom: 0;
+    width: 23%;
+    max-height: 43%;
+}
+
+.welcome-panel {
+    z-index: 1;
+    width: min(40.6vw, 790px);
+    min-width: 520px;
+    min-height: 30.5vh;
+    padding: 24px 30px 26px;
+    background: rgba(242, 242, 242, 0.96);
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+}
+
+.welcome-panel h1 {
+    margin: 0 0 4px;
+    font-size: clamp(34px, 2.4vw, 46px);
+    font-weight: 400;
+    line-height: 1.18;
+}
+
+.welcome-panel p {
+    max-width: 100%;
+    margin: 0;
+    font-size: clamp(23px, 1.8vw, 34px);
+    line-height: 1.25;
+}
+
+.welcome-actions {
+    z-index: 2;
+    display: flex;
+    width: min(28.8vw, 560px);
+    min-width: 330px;
+    flex-direction: column;
+    gap: 2.3vh;
+    margin-top: clamp(90px, 23vh, 250px);
+}
+
+.welcome-button {
+    display: flex;
+    min-height: 9.2vh;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 24px;
+    border: 0;
+    background: #d9d9d9;
+    color: #080808;
+    font-size: clamp(30px, 2.5vw, 48px);
+    font-weight: 400;
+    line-height: 1.1;
+    text-align: center;
+    text-decoration: none;
+    transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.welcome-button:hover {
+    background: #c9c9c9;
+    transform: translateY(-2px);
+}
+
+.welcome-button:focus-visible {
+    outline: 3px solid #555555;
+    outline-offset: 4px;
+}
+
+@media (max-width: 1100px) {
+    .welcome-panel {
+        width: min(62vw, 790px);
+        min-width: 0;
+    }
+
+    .welcome-actions {
+        width: min(48vw, 560px);
+        min-width: 300px;
+        margin-top: clamp(90px, 18vh, 200px);
+    }
+
+    .decoration-dino {
+        width: 26%;
+        left: 0;
+    }
+
+    .decoration-star {
+        width: 31%;
+        right: 0;
+    }
+
+    .decoration-purple {
+        width: 42%;
+    }
+
+    .decoration-hooded {
+        width: 25%;
+    }
+}
+
+@media (max-width: 650px) {
+    .welcome-screen {
+        justify-content: flex-start;
+        padding: 8vh 16px 30px;
+    }
+
+    .welcome-panel {
+        width: min(100%, 480px);
+        min-height: 0;
+        padding: 24px 16px;
+    }
+
+    .welcome-panel h1 {
+        font-size: clamp(27px, 7vw, 36px);
+    }
+
+    .welcome-panel p {
+        font-size: clamp(18px, 4.8vw, 23px);
+    }
+
+    .desktop-break {
+        display: none;
+    }
+
+    .welcome-actions {
+        width: min(100%, 390px);
+        min-width: 0;
+        gap: 14px;
+        margin-top: clamp(110px, 20vh, 190px);
+    }
+
+    .welcome-button {
+        min-height: 64px;
+        font-size: clamp(23px, 6vw, 30px);
+    }
+
+    .decoration-dino {
+        top: 35%;
+        left: -12%;
+        width: 37%;
+        opacity: 0.72;
+    }
+
+    .decoration-star {
+        top: 30%;
+        right: -13%;
+        width: 43%;
+        opacity: 0.72;
+    }
+
+    .decoration-purple {
+        bottom: -2%;
+        left: -12%;
+        width: 52%;
+        max-height: 34%;
+        opacity: 0.82;
+    }
+
+    .decoration-hooded {
+        right: -7%;
+        bottom: 0;
+        width: 34%;
+        max-height: 30%;
+        opacity: 0.82;
+    }
+}
+
+@media (max-height: 720px) and (min-width: 651px) {
+    .welcome-screen {
+        padding-top: 3vh;
+    }
+
+    .welcome-panel {
+        min-height: 28vh;
+    }
+
+    .welcome-actions {
+        margin-top: 14vh;
+    }
+
+    .welcome-button {
+        min-height: 8vh;
+    }
+}
