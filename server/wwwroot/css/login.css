@@ -271,3 +271,89 @@ body {
         font-size: 22px;
     }
 }
+
+/* Единый стиль SCP Toy Store */
+
+.auth-title {
+    background: rgba(245, 245, 247, 0.94);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.auth-title h1 {
+    color: var(--dark);
+}
+
+.auth-field {
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.auth-field input {
+    color: var(--text);
+}
+
+.auth-field input::placeholder {
+    color: var(--muted);
+}
+
+.auth-submit {
+    background: var(--accent);
+    color: white;
+    border-radius: var(--radius);
+}
+
+.auth-submit:hover {
+    background: var(--accent-hover);
+}
+
+.google-button {
+    background: white;
+    color: var(--dark);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.google-button:hover {
+    background: var(--soft);
+}
+
+.auth-toggle,
+.guest-link {
+    color: var(--dark);
+}
+
+.back-button {
+    background: var(--soft);
+    color: var(--dark);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+}
+
+.back-button:hover {
+    background: #e8e8eb;
+}
+/* Скрытие элементов формы */
+
+[hidden] {
+    display: none !important;
+}
+
+/* Состояние кнопки во время отправки */
+
+.auth-submit:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Ошибки авторизации */
+
+.auth-error {
+    color: #d13f45;
+    font-weight: 600;
+}
+.auth-screen {
+    overflow-x: hidden;
+    overflow-y: auto;
+}

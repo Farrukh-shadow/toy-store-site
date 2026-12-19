@@ -1,11 +1,14 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#ffffff">
     <title>Добро пожаловать — SCP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/catalog.css">
 </head>
 <body>
     <main class="welcome-screen">
@@ -21,9 +24,20 @@
         </section>
 
         <nav class="welcome-actions" aria-label="Выбор действия">
-            <a class="welcome-button" href="login.html?mode=register">Авторизоваться</a>
-            <a class="welcome-button" href="login.html?mode=login">Войти</a>
-        </nav>
+
+    <a class="welcome-button" href="login.html?mode=register">
+        Авторизоваться
+    </a>
+
+    <a class="welcome-button" href="login.html?mode=login">
+        Войти
+    </a>
+
+    <a class="welcome-button" href="index.html" id="guestButton">
+        Продолжить как гость
+    </a>
+
+</nav>
     </main>
 </body>
 </html>
