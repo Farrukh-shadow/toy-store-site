@@ -1,0 +1,175 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SCP Toy Store — магазин игрушек</title>
+    <link rel="stylesheet" href="css/catalog.css">
+
+    <script src="js/api.js" defer></script>
+    <script src="js/catalog.js" defer></script>
+</head>
+<body>
+
+    <div class="announcement">
+        Добро пожаловать в SCP Toy Store!
+        Найди игрушку для любого возраста.
+    </div>
+
+    <header class="header">
+
+        <div class="header-main">
+
+            <a href="index.html" class="logo">
+                <span>SCP</span> TOY STORE
+            </a>
+
+            <form class="search" id="searchForm">
+                <input
+                    type="search"
+                    id="search"
+                    placeholder="Найти игрушку..."
+                >
+                <button type="submit" aria-label="Поиск">⌕</button>
+            </form>
+
+            <div class="header-actions">
+                <a href="login.html" id="accountLink">
+                    <span>♙</span> Войти
+                </a>
+                <a href="cart.html" id="cartLink">
+                    <span>🛒</span> Корзина
+                </a>
+            </div>
+
+        </div>
+
+        <nav class="navigation">
+            <a href="#catalog">Все товары</a>
+            <a href="#categories">Категории</a>
+            <a href="#catalog">Новинки</a>
+            <a href="#offers">Специальные предложения</a>
+        </nav>
+
+    </header>
+
+    <main>
+
+        <!-- Главный рекламный баннер -->
+
+        <section class="hero">
+
+            <div class="hero-content">
+
+                <span class="hero-label">SCP TOY COLLECTION</span>
+
+                <h1>
+                    Открой мир<br>
+                    удивительных игрушек!
+                </h1>
+
+                <p>
+                    Игрушки, которые дарят эмоции,
+                    вдохновение и незабываемые впечатления.
+                </p>
+
+                <a href="#catalog" class="hero-button">
+                    Перейти к покупкам →
+                </a>
+
+            </div>
+
+            <div class="hero-art">
+                <div class="hero-circle circle-one"></div>
+                <div class="hero-circle circle-two"></div>
+
+                <div class="hero-toy toy-one">🧸</div>
+                <div class="hero-toy toy-two">🚀</div>
+                <div class="hero-toy toy-three">🧩</div>
+            </div>
+
+        </section>
+
+        <!-- Категории -->
+
+        <section class="categories-section" id="categories">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-label">ВЫБИРАЙ СВОЁ</span>
+                    <h2>Категории товаров</h2>
+                </div>
+            </div>
+
+            <div class="category-grid" id="categoryGrid">
+                <p>Загружаем категории...</p>
+            </div>
+
+        </section>
+
+        <!-- Рекламная полоса -->
+
+        <section class="promo-strip" id="offers">
+            <div>
+                <span>СПЕЦИАЛЬНЫЕ ПРЕДЛОЖЕНИЯ</span>
+                <h2>Найди свою любимую игрушку</h2>
+            </div>
+            <a href="#catalog">Смотреть товары →</a>
+        </section>
+
+        <!-- Каталог -->
+
+        <section class="catalog-section" id="catalog">
+
+            <div class="section-heading">
+                <div>
+                    <span class="section-label">НАШ АССОРТИМЕНТ</span>
+                    <h2>Все игрушки</h2>
+                </div>
+            </div>
+
+            <div class="filters">
+
+                <select id="categoryFilter">
+                    <option value="">Все категории</option>
+                </select>
+
+                <select id="brandFilter">
+                    <option value="">Все бренды</option>
+                </select>
+
+                <select id="sort">
+                    <option value="name">По названию</option>
+                    <option value="price_asc">Сначала дешевле</option>
+                    <option value="price_desc">Сначала дороже</option>
+                    <option value="discount">По скидке</option>
+                </select>
+
+                <label class="stock-filter">
+                    <input type="checkbox" id="stock">
+                    Только в наличии
+                </label>
+
+            </div>
+
+            <div class="catalog-info" id="catalogInfo"></div>
+
+            <div class="product-grid" id="productGrid">
+                <p>Загружаем товары...</p>
+            </div>
+
+            <div class="pagination" id="pager"></div>
+
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <div class="footer-logo">SCP TOY STORE</div>
+        <p>Магазин игрушек для больших и маленьких.</p>
+        <span>© SCP Toy Store</span>
+    </footer>
+
+</body>
+</html>
