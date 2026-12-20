@@ -23,9 +23,10 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 app.UseCors();
-app.UseDefaultFiles();
+// NO_USE_DEFAULT_FILES
 app.UseStaticFiles();   
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGet("/", () => Results.Redirect("/welcome.html"));
 app.Run();

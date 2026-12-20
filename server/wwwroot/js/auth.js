@@ -122,6 +122,7 @@ authForm.addEventListener('submit', async event => {
         localStorage.setItem('token', result.token);
         localStorage.setItem('role', result.role);
         localStorage.setItem('fullName', result.fullName);
+        localStorage.setItem('hasAccount', '1');
 
         window.location.href = 'index.html';
 
