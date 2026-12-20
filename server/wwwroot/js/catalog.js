@@ -26,11 +26,9 @@ const demoProducts = [
     { id: 8, name: 'Робот-трансформер', category: 'Конструкторы', brand: 'Space Kids', price: 2990, finalPrice: 2690, discountPercent: 10, available: 4, rating: 4.8, reviewsCount: 15, emoji: '🤖' }
 ];
 
-const $ = id => document.getElementById(id);
+// NO_DUP_DOLLAR
 
-function money(value) {
-    return Number(value || 0).toLocaleString('ru-RU') + ' ₽';
-}
+// NO_DUP_MONEY
 
 function makeElement(tag, className, text) {
     const element = document.createElement(tag);
@@ -44,6 +42,12 @@ function makeElement(tag, className, text) {
 // Шапка в зависимости от роли пользователя
 
 function updateHeader() {
+    const logoutLink = $('logoutLink');
+    if (logoutLink) {
+        logoutLink.hidden = (localStorage.getItem('role') || 'guest') === 'guest';
+        logoutLink.onclick = event => { event.preventDefault(); logout(); };
+    }
+
     const role = localStorage.getItem('role') || 'guest';
 
     const account = $('accountLink');

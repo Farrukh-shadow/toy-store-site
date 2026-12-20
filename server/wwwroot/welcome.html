@@ -25,9 +25,7 @@
 
         <nav class="welcome-actions" aria-label="Выбор действия">
 
-    <a class="welcome-button" href="login.html?mode=register">
-        Авторизоваться
-    </a>
+    <a class="welcome-button" href="login.html?mode=register">Регистрация</a>
 
     <a class="welcome-button" href="login.html?mode=login">
         Войти
@@ -39,5 +37,10 @@
 
 </nav>
     </main>
+<script>
+    // Уже вошли ранее -> сразу каталог; регистрировались на этом устройстве -> окно входа
+    if (localStorage.getItem('token')) location.replace('index.html');
+    else if (localStorage.getItem('hasAccount')) location.replace('login.html?mode=login');
+</script>
 </body>
 </html>
