@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Товар — SCP Toy Store</title>
+    <link rel="stylesheet" href="css/catalog.css">
+    <link rel="stylesheet" href="css/product.css">
+    <script src="js/api.js" defer></script>
+    <script src="js/demo-products.js" defer></script>
+    <script src="js/product.js" defer></script>
+</head>
+<body>
+    <div class="announcement">SCP TOY STORE — магазин игрушек</div>
+
+    <header class="header">
+        <div class="header-main">
+            <a href="index.html" class="logo"><span>SCP</span> TOY STORE</a>
+            <form class="search" action="index.html" method="get">
+                <input type="search" name="search" placeholder="Найти игрушку..." aria-label="Поиск товаров">
+                <button type="submit" aria-label="Поиск">⌕</button>
+            </form>
+            <div class="header-actions">
+                <a href="login.html" id="accountLink">♙ Войти</a>
+                <a href="cart.html" id="cartLink">🛒 Корзина</a>
+            </div>
+        </div>
+        <nav class="navigation">
+            <a href="index.html">Все товары</a>
+            <a href="index.html#categories">Категории</a>
+            <a href="index.html#catalog">Новинки</a>
+            <a href="index.html#offers">Специальные предложения</a>
+        </nav>
+    </header>
+
+    <main class="product-page">
+        <a class="back-to-catalog" href="index.html">← Вернуться в каталог</a>
+
+        <div id="productMessage" class="product-message" role="status" hidden></div>
+
+        <section class="product-layout" id="productLayout" hidden>
+            <!-- Левая колонка: миниатюры и главное изображение -->
+            <div class="product-gallery" aria-label="Фотографии товара">
+                <div class="product-thumbnails" id="productThumbnails"></div>
+                <div class="product-main-image" id="productMainImage"></div>
+            </div>
+
+            <!-- Центральная колонка: информация о товаре -->
+            <section class="product-info-panel">
+                <p class="product-eyebrow" id="productCategory"></p>
+                <h1 id="productTitle">Название товара</h1>
+                <p class="product-meta" id="productMeta"></p>
+
+                <div class="product-price-line">
+                    <span class="product-current-price" id="productPrice"></span>
+                    <span class="product-old-price" id="productOldPrice" hidden></span>
+                    <span class="product-discount" id="productDiscount" hidden></span>
+                </div>
+
+                <p class="product-stock-status" id="productStock"></p>
+                <p class="product-description" id="productDescription"></p>
+
+                <div class="product-attributes-block">
+                    <h2>Характеристики</h2>
+                    <dl class="product-attributes" id="productAttributes"></dl>
+                </div>
+
+                <div class="warehouse-block">
+                    <h2>Наличие на складах</h2>
+                    <div id="productWarehouses"></div>
+                </div>
+
+                <div class="product-actions">
+                    <button type="button" class="add-to-cart-button" id="addToCartButton" hidden>
+                        Добавить в корзину
+                    </button>
+                    <a href="login.html?mode=login" class="login-to-buy" id="loginToBuy" hidden>
+                        Войдите, чтобы добавить в корзину
+                    </a>
+                </div>
+                <p class="product-action-message" id="cartMessage" role="status"></p>
+            </section>
+
+            <!-- Правая колонка: похожие товары -->
+            <aside class="similar-panel">
+                <h2>Похожие товары</h2>
+                <div class="similar-list" id="similarProducts">
+                    <p class="muted-text">Подбираем товары...</p>
+                </div>
+            </aside>
+
+            <!-- Нижняя область: отзывы -->
+            <section class="reviews-panel" id="reviews">
+                <div class="reviews-heading">
+                    <div>
+                        <p class="product-eyebrow">МНЕНИЕ ПОКУПАТЕЛЕЙ</p>
+                        <h2>Отзывы о товаре</h2>
+                    </div>
+                    <span id="reviewsSummary" class="reviews-summary"></span>
+                </div>
+
+                <div class="reviews-list" id="reviewsList"></div>
+
+                <div class="review-form-placeholder">
+                    <h3>Оставить отзыв</h3>
+                    <p>Форма отправки отзыва будет подключена после согласования API с серверной частью.</p>
+                    <a href="login.html?mode=login" id="reviewLoginLink" hidden>Войдите, чтобы оставить отзыв</a>
+                </div>
+            </section>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-logo">SCP TOY STORE</div>
+        <p>Магазин игрушек для больших и маленьких.</p>
+        <span>© SCP Toy Store</span>
+    </footer>
+</body>
+</html>

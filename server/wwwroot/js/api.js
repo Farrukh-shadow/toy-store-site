@@ -1,5 +1,7 @@
 
-const API_HOST = location.port === '5238' ? '' : 'https://matriarch-oversweet-climate.ngrok-free.dev';
+const API_HOST = location.port === '5238'
+    ? ''
+    : 'https://matriarch-oversweet-climate.ngrok-free.dev';
 
 const $ = id => document.getElementById(id);
 
@@ -34,13 +36,18 @@ async function api(url, method = 'GET', body = null) {
 // Получение роли пользователя
 const getRole = () => localStorage.getItem('role') || 'guest';
 
-// Выход из аккаунта
+// Очистка пользовательской сессии
 function clearSession() {
     const had = localStorage.getItem('hasAccount');
+
     localStorage.clear();
-    if (had) localStorage.setItem('hasAccount', had);
+
+    if (had) {
+        localStorage.setItem('hasAccount', had);
+    }
 }
 
+// Выход из аккаунта
 function logout() {
     clearSession();
     location.href = 'login.html?mode=login';
