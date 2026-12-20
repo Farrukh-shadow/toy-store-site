@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#ffffff">
+    <title>Добро пожаловать — SCP</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/catalog.css">
+</head>
+<body>
+    <main class="welcome-screen">
+        <!-- Декоративные персонажи из предоставленного макета -->
+        <img class="decoration decoration-dino" src="images/dino.png" alt="" aria-hidden="true">
+        <img class="decoration decoration-star" src="images/star-monster.png" alt="" aria-hidden="true">
+        <img class="decoration decoration-purple" src="images/purple-monster.png" alt="" aria-hidden="true">
+        <img class="decoration decoration-hooded" src="images/hooded-character.png" alt="" aria-hidden="true">
+
+        <section class="welcome-panel" aria-labelledby="welcome-title">
+            <h1 id="welcome-title">Добро пожаловать на сайт<br>SCP</h1>
+            <p>Войдите на сайт, или<br>зарегистрируйтесь если вы новый<br>пользователь</p>
+        </section>
+
+        <nav class="welcome-actions" aria-label="Выбор действия">
+
+    <a class="welcome-button" href="login.html?mode=register">
+        Авторизоваться
+    </a>
+
+    <a class="welcome-button" href="login.html?mode=login">
+        Войти
+    </a>
+
+    <a class="welcome-button" href="index.html" id="guestButton">
+        Продолжить как гость
+    </a>
+
+</nav>
+    </main>
+</body>
+</html>
