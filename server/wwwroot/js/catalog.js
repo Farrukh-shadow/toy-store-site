@@ -15,22 +15,11 @@ const demoCategories = [
 
 // Только демонстрационные товары для проверки дизайна.
 // При доступном API они заменяются реальными товарами.
-const demoProducts = [
-    { id: 1, name: 'Мягкий медвежонок', category: 'Мягкие игрушки', brand: 'SCP Toys', price: 1290, finalPrice: 1290, discountPercent: 0, available: 15, rating: 4.8, reviewsCount: 12, emoji: '🧸' },
-    { id: 2, name: 'Конструктор космическая станция', category: 'Конструкторы', brand: 'Space Kids', price: 3990, finalPrice: 3490, discountPercent: 13, available: 8, rating: 4.9, reviewsCount: 24, emoji: '🚀' },
-    { id: 3, name: 'Гоночная машинка', category: 'Машинки', brand: 'Speed', price: 990, finalPrice: 990, discountPercent: 0, available: 23, rating: 4.7, reviewsCount: 8, emoji: '🏎️' },
-    { id: 4, name: 'Кукла в розовом платье', category: 'Куклы', brand: 'Doll World', price: 2190, finalPrice: 1990, discountPercent: 9, available: 5, rating: 4.6, reviewsCount: 17, emoji: '🎎' },
-    { id: 5, name: 'Набор развивающих кубиков', category: 'Развивающие игрушки', brand: 'SCP Toys', price: 1490, finalPrice: 1490, discountPercent: 0, available: 0, rating: null, reviewsCount: 0, emoji: '🧩' },
-    { id: 6, name: 'Настольная игра приключения', category: 'Настольные игры', brand: 'Fun Games', price: 1790, finalPrice: 1590, discountPercent: 11, available: 12, rating: 4.9, reviewsCount: 31, emoji: '🎲' },
-    { id: 7, name: 'Плюшевый зайчик', category: 'Мягкие игрушки', brand: 'SCP Toys', price: 890, finalPrice: 890, discountPercent: 0, available: 19, rating: 4.5, reviewsCount: 6, emoji: '🐰' },
-    { id: 8, name: 'Робот-трансформер', category: 'Конструкторы', brand: 'Space Kids', price: 2990, finalPrice: 2690, discountPercent: 10, available: 4, rating: 4.8, reviewsCount: 15, emoji: '🤖' }
-];
+const demoProducts = window.DEMO_PRODUCTS || [];
 
-const $ = id => document.getElementById(id);
+// NO_DUP_DOLLAR
 
-function money(value) {
-    return Number(value || 0).toLocaleString('ru-RU') + ' ₽';
-}
+// NO_DUP_MONEY
 
 function makeElement(tag, className, text) {
     const element = document.createElement(tag);
@@ -44,6 +33,12 @@ function makeElement(tag, className, text) {
 // Шапка в зависимости от роли пользователя
 
 function updateHeader() {
+    const logoutLink = $('logoutLink');
+    if (logoutLink) {
+        logoutLink.hidden = (localStorage.getItem('role') || 'guest') === 'guest';
+        logoutLink.onclick = event => { event.preventDefault(); logout(); };
+    }
+
     const role = localStorage.getItem('role') || 'guest';
 
     const account = $('accountLink');
@@ -167,10 +162,12 @@ function createProductCard(product) {
 
     const imageBox = makeElement('div', 'product-image');
 
-    if (product.imageUrl) {
+    const cardImageUrl = product.imageUrl || (Array.isArray(product.images) ? product.images[0] : null);
+
+    if (cardImageUrl) {
         const image = makeElement('img');
 
-        image.src = product.imageUrl;
+        image.src = cardImageUrl;
         image.alt = product.name;
 
         image.onerror = () => {
