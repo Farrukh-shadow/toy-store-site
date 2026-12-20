@@ -1,5 +1,4 @@
-
-const API_HOST = 'https://matriarch-oversweet-climate.ngrok-free.dev';
+const API_HOST = location.port === '5238' ? '' : 'https://matriarch-oversweet-climate.ngrok-free.dev';
 
 const $ = id => document.getElementById(id);
 
