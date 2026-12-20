@@ -9,6 +9,8 @@
     <title>Авторизация — SCP Toy Store</title>
 
     <link rel="stylesheet" href="css/login.css">
+    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/catalog.css">
 
     <script src="js/api.js" defer></script>
     <script src="js/auth.js" defer></script>
@@ -68,7 +70,17 @@
                         autocomplete="current-password"
                     >
                 </label>
-
+                <label class="auth-field" id="confirmPasswordField" hidden>
+    <span>Подтверждение пароля</span>
+    <input
+        type="password"
+        id="confirmPassword"
+        placeholder="Повторите пароль"
+        minlength="6"
+        autocomplete="new-password"
+    >
+</label>
+                
                 <p id="authError" class="auth-error"></p>
 
                 <button type="submit" class="auth-submit" id="submitBtn">
@@ -85,9 +97,9 @@
                 Нет аккаунта? Регистрация
             </a>
 
-            <a href="welcome.html" class="guest-link">
-                Войти как гость
-            </a>
+            <a href="index.html" class="guest-link" id="guestLink">
+    Войти как гость
+</a>
 
         </section>
 

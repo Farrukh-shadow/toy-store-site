@@ -255,3 +255,57 @@ body {
         min-height: 8vh;
     }
 }
+
+/* Единый стиль SCP Toy Store */
+
+.welcome-panel {
+    background: rgba(245, 245, 247, 0.94);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
+.welcome-panel h1 {
+    color: var(--dark);
+}
+
+.welcome-panel p {
+    color: var(--muted);
+}
+
+.welcome-button {
+    background: var(--accent);
+    color: #ffffff;
+    border-radius: var(--radius);
+    transition: background 0.2s, transform 0.2s;
+}
+
+.welcome-button:hover {
+    background: var(--accent-hover);
+    transform: translateY(-2px);
+}
+/* Исправление наведения на кнопки */
+
+.welcome-button {
+    background: #e94f55;
+    color: #ffffff;
+    opacity: 1;
+    filter: none;
+
+    transition: background 0.2s ease,
+                transform 0.2s ease;
+}
+
+.welcome-button:hover {
+    background: #cc3d45;
+    color: #ffffff;
+    opacity: 1;
+    filter: none;
+
+    transform: translateY(-2px);
+}
+
+.welcome-button:active {
+    background: #b9343b;
+    transform: translateY(0);
+}
