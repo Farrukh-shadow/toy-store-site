@@ -31,7 +31,9 @@ public class CatalogController(ToyStoreContext db) : ControllerBase
         if (!string.IsNullOrWhiteSpace(search))
         {
             var s = $"%{search.Trim()}%";
-            q = q.Where(p => EF.Functions.ILike(p.Name, s) || EF.Functions.ILike(p.Sku, s));
+            q = q.Where(p =>
+                EF.Functions.ILike(EF.Functions.Collate(p.Name, "und-x-icu"), s) ||
+                EF.Functions.ILike(EF.Functions.Collate(p.Sku, "und-x-icu"), s));
         }
         if (categoryId != null) q = q.Where(p => p.CategoryId == categoryId);
         if (brandId != null) q = q.Where(p => p.BrandId == brandId);

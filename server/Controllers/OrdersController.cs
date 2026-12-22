@@ -1,124 +1,299 @@
-﻿using System.Linq.Expressions;
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ToyStore.Api.Infrastructure;
 using ToyStore.Api.Models;
 
 namespace ToyStore.Api.Controllers;
 
-[ApiController, Route("api")]
+[ApiController, Route("api/orders"), Authorize]
 public class OrdersController(ToyStoreContext db) : ControllerBase
 {
-    public record CreateDto(int PickupPointId);
-    public record UpdateDto(int StatusId, int PickupPointId);
-    public record OrderItemView(int ProductId, string Name, int Quantity, decimal Price);
-    public record OrderView(int Id, DateTime? CreatedAt, string Status, int StatusId, string Customer, string Email,
-        string PickupPoint, string PickupAddress, decimal Total, List<OrderItemView> Items);
+    public record CreateOrderDto(int PickupPointId);
+    public record UpdateOrderStatusDto(int? StatusId, string? Status);
 
-    static readonly Expression<Func<Order, OrderView>> View = o => new OrderView(
-        o.Id, o.CreatedAt, o.Status.Name, o.StatusId, o.User.FullName, o.User.Email,
-        o.PickupPoint.Name, o.PickupPoint.Address,
-        o.OrderItems.Sum(i => i.Quantity * i.Price),
-        o.OrderItems.Select(i => new OrderItemView(i.ProductId, i.Product.Name, i.Quantity, i.Price)).ToList());
+    public record OrderItemDto(
+        int ProductId,
+        string Sku,
+        string Name,
+        string? ImageUrl,
+        int Quantity,
+        decimal Price,
+        decimal Sum);
 
-    private int UserId => int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+    public record OrderStatusDto(int Id, string Name);
 
-    [Authorize, HttpGet("order-statuses")]
+    public record PickupPointDto(int Id, string Name, string Address, string? Phone);
+
+    public record OrderDto(
+        int Id,
+        DateTime? CreatedAt,
+        OrderStatusDto Status,
+        PickupPointDto PickupPoint,
+        List<OrderItemDto> Items,
+        int TotalQuantity,
+        decimal Total);
+
+    private bool IsStaff => User.IsInRole("admin") || User.IsInRole("manager");
+
+    [AllowAnonymous, HttpGet("statuses")]
     public async Task<IActionResult> Statuses() =>
         Ok(await db.OrderStatuses.OrderBy(s => s.Id).Select(s => new { s.Id, s.Name }).ToListAsync());
 
-    // Оформление заказа из корзины
-    [Authorize(Roles = "client,admin"), HttpPost("orders")]
-    public async Task<IActionResult> Create(CreateDto d)
+    [HttpPost]
+    public async Task<IActionResult> Create(CreateOrderDto d)
     {
-        var uid = UserId;
-        if (!await db.PickupPoints.AnyAsync(p => p.Id == d.PickupPointId))
-            return BadRequest(new { error = "Выберите пункт выдачи" });
-        var cart = await db.CartItems.Where(c => c.UserId == uid).Include(c => c.Product).ToListAsync();
-        if (cart.Count == 0) return BadRequest(new { error = "Корзина пуста" });
+        var userId = User.GetUserId();
+
+        var pickupPoint = await db.PickupPoints.FindAsync(d.PickupPointId);
+        if (pickupPoint == null)
+            return BadRequest(new { error = "Пункт выдачи не найден" });
+
+        var cart = await db.CartItems
+            .Where(c => c.UserId == userId)
+            .Include(c => c.Product).ThenInclude(p => p.Stocks)
+            .ToListAsync();
+        if (cart.Count == 0)
+            return BadRequest(new { error = "Корзина пуста" });
+
+        foreach (var item in cart)
+        {
+            var available = item.Product.Stocks.Sum(s => s.Quantity - s.Reserved);
+            if (item.Quantity > available)
+                return Conflict(new { error = $"Недостаточно товара «{item.Product.Name}» в наличии (доступно {available})" });
+        }
+
+        var statuses = await db.OrderStatuses.ToListAsync();
+        var initialStatus = statuses.FirstOrDefault(s => OrderStatusNames.IsNew(s.Name))
+                            ?? statuses.OrderBy(s => s.Id).FirstOrDefault();
+        if (initialStatus == null)
+            return StatusCode(500, new { error = "Справочник статусов заказов пуст" });
 
         await using var tx = await db.Database.BeginTransactionAsync();
-        var status = await db.OrderStatuses.FirstAsync(s => s.Name == "Новый");
-        var order = new Order { UserId = uid, PickupPointId = d.PickupPointId, StatusId = status.Id };
 
-        foreach (var c in cart)
+        foreach (var item in cart)
         {
-            var stocks = await db.Stocks.Where(s => s.ProductId == c.ProductId)
-                .OrderByDescending(s => s.Quantity - s.Reserved).ToListAsync();
-            if (stocks.Sum(s => s.Quantity - s.Reserved) < c.Quantity)
-                return BadRequest(new { error = $"Товара «{c.Product.Name}» недостаточно на складах" });
-
-            var need = c.Quantity;                       // списываем со складов по очереди
-            foreach (var s in stocks)
+            var need = item.Quantity;
+            foreach (var stock in item.Product.Stocks.OrderBy(s => s.WarehouseId))
             {
-                if (need == 0) break;
-                var take = Math.Min(need, s.Quantity - s.Reserved);
-                s.Quantity -= take;
+                if (need <= 0) break;
+                var free = stock.Quantity - stock.Reserved;
+                if (free <= 0) continue;
+                var take = Math.Min(free, need);
+                stock.Reserved += take;
                 need -= take;
             }
+        }
+
+        var order = new Order
+        {
+            UserId = userId,
+            PickupPointId = d.PickupPointId,
+            StatusId = initialStatus.Id,
+            CreatedAt = DateTime.Now
+        };
+        foreach (var item in cart)
+        {
             order.OrderItems.Add(new OrderItem
             {
-                ProductId = c.ProductId,
-                Quantity = c.Quantity,
-                Price = Math.Round(c.Product.RetailPrice * (100 - c.Product.DiscountPercent) / 100m, 2)
+                ProductId = item.ProductId,
+                Quantity = item.Quantity,
+                Price = Pricing.FinalPrice(item.Product.RetailPrice, item.Product.DiscountPercent)
             });
         }
+
         db.Orders.Add(order);
         db.CartItems.RemoveRange(cart);
         await db.SaveChangesAsync();
         await tx.CommitAsync();
-        return Ok(new { order.Id });
+
+        var dto = (await ProjectOrdersAsync(db.Orders.Where(o => o.Id == order.Id))).First();
+        return Created($"/api/orders/{order.Id}", dto);
     }
 
-    // Мои заказы (клиент)
-    [Authorize(Roles = "client,admin"), HttpGet("orders/my")]
-    public async Task<IActionResult> My()
+    [HttpGet]
+    public async Task<IActionResult> List(string? status, int? userId, int page = 1, int pageSize = 20)
     {
-        var uid = UserId;
-        return Ok(await db.Orders.Where(o => o.UserId == uid)
-            .OrderByDescending(o => o.CreatedAt).Select(View).ToListAsync());
+        page = Math.Max(page, 1);
+        pageSize = Math.Clamp(pageSize, 1, 100);
+
+        var query = db.Orders.AsQueryable();
+        if (IsStaff)
+        {
+            if (userId != null)
+                query = query.Where(o => o.UserId == userId);
+        }
+        else
+        {
+            var me = User.GetUserId();
+            query = query.Where(o => o.UserId == me);
+        }
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            var s = status.Trim();
+            var matchingIds = (await db.OrderStatuses.ToListAsync())
+                .Where(x => string.Equals(x.Name, s, StringComparison.OrdinalIgnoreCase))
+                .Select(x => x.Id)
+                .ToList();
+            query = query.Where(o => matchingIds.Contains(o.StatusId));
+        }
+
+        var total = await query.CountAsync();
+        var orders = await ProjectOrdersAsync(query
+            .OrderByDescending(o => o.CreatedAt)
+            .ThenByDescending(o => o.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize));
+
+        return Ok(new { total, page, pageSize, items = orders });
     }
 
-    // Все заказы (менеджер, админ), необязательный фильтр ?statusId=
-    [Authorize(Roles = "manager,admin"), HttpGet("orders")]
-    public async Task<IActionResult> All(int? statusId)
-    {
-        var q = db.Orders.AsQueryable();
-        if (statusId != null) q = q.Where(o => o.StatusId == statusId);
-        return Ok(await q.OrderByDescending(o => o.CreatedAt).Select(View).ToListAsync());
-    }
-
-    [Authorize, HttpGet("orders/{id:int}")]
+    [HttpGet("{id:int}")]
     public async Task<IActionResult> Get(int id)
     {
-        var o = await db.Orders.Where(x => x.Id == id).Select(x => new { x.UserId, View = View.Compile()(x) })
+        var order = await db.Orders.AsNoTracking()
+            .Where(o => o.Id == id)
+            .Select(o => new { o.Id, o.UserId })
             .FirstOrDefaultAsync();
-        return Ok(o);
+        if (order == null)
+            return NotFound(new { error = "Заказ не найден" });
+        if (order.UserId != User.GetUserId() && !IsStaff)
+            return StatusCode(403, new { error = "Нет доступа к этому заказу" });
+
+        var dto = (await ProjectOrdersAsync(db.Orders.Where(o => o.Id == id))).FirstOrDefault();
+        return dto == null ? NotFound(new { error = "Заказ не найден" }) : Ok(dto);
     }
 
-    //Изменение статуса и пункта выдачи (админ)
-    [Authorize(Roles = "admin"), HttpPut("orders/{id:int}")]
-    public async Task<IActionResult> Update(int id, UpdateDto d)
+    [HttpPost("{id:int}/cancel")]
+    public async Task<IActionResult> Cancel(int id)
     {
-        var o = await db.Orders.FindAsync(id);
-        if (o == null) return NotFound(new { error = "Заказ не найден" });
-        if (!await db.OrderStatuses.AnyAsync(s => s.Id == d.StatusId)) return BadRequest(new { error = "Неверный статус" });
-        if (!await db.PickupPoints.AnyAsync(p => p.Id == d.PickupPointId)) return BadRequest(new { error = "Неверный пункт выдачи" });
-        o.StatusId = d.StatusId;
-        o.PickupPointId = d.PickupPointId;
+        var order = await db.Orders
+            .Include(o => o.OrderItems)
+            .Include(o => o.Status)
+            .FirstOrDefaultAsync(o => o.Id == id);
+        if (order == null)
+            return NotFound(new { error = "Заказ не найден" });
+        if (order.UserId != User.GetUserId() && !IsStaff)
+            return StatusCode(403, new { error = "Нет доступа к этому заказу" });
+        if (OrderStatusNames.IsCancelled(order.Status.Name))
+            return Conflict(new { error = "Заказ уже отменён" });
+        if (OrderStatusNames.IsDelivered(order.Status.Name))
+            return Conflict(new { error = "Доставленный заказ нельзя отменить" });
+
+        var statuses = await db.OrderStatuses.ToListAsync();
+        var cancelled = statuses.FirstOrDefault(s => OrderStatusNames.IsCancelled(s.Name));
+        if (cancelled == null)
+            return StatusCode(500, new { error = "В справочнике статусов отсутствует статус cancelled" });
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        await ReleaseReservedAsync(order.OrderItems);
+        order.StatusId = cancelled.Id;
         await db.SaveChangesAsync();
-        return Ok(new { ok = true });
+        await tx.CommitAsync();
+
+        var dto = (await ProjectOrdersAsync(db.Orders.Where(o => o.Id == id))).FirstOrDefault();
+        return dto == null ? NotFound(new { error = "Заказ не найден" }) : Ok(dto);
     }
 
-    //Удаление заказа (админ)
-    [Authorize(Roles = "admin"), HttpDelete("orders/{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    [Authorize(Roles = "admin,manager"), HttpPut("{id:int}/status")]
+    public async Task<IActionResult> UpdateStatus(int id, UpdateOrderStatusDto d)
     {
-        var o = await db.Orders.FindAsync(id);
-        if (o == null) return NotFound(new { error = "Заказ не найден" });
-        db.Orders.Remove(o);
+        var order = await db.Orders
+            .Include(o => o.OrderItems)
+            .Include(o => o.Status)
+            .FirstOrDefaultAsync(o => o.Id == id);
+        if (order == null)
+            return NotFound(new { error = "Заказ не найден" });
+
+        OrderStatus? newStatus = null;
+        if (d.StatusId is int statusId)
+        {
+            newStatus = await db.OrderStatuses.FindAsync(statusId);
+        }
+        else if (!string.IsNullOrWhiteSpace(d.Status))
+        {
+            var name = d.Status.Trim();
+            newStatus = (await db.OrderStatuses.ToListAsync())
+                .FirstOrDefault(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase));
+        }
+
+        if (newStatus == null)
+            return BadRequest(new { error = "Укажите существующий статус (statusId или status)" });
+
+        var wasCancelled = OrderStatusNames.IsCancelled(order.Status.Name);
+        var willBeCancelled = OrderStatusNames.IsCancelled(newStatus.Name);
+        if (wasCancelled && !willBeCancelled)
+            return Conflict(new { error = "Нельзя изменить статус отменённого заказа" });
+
+        if (newStatus.Id == order.StatusId)
+        {
+            var current = (await ProjectOrdersAsync(db.Orders.Where(o => o.Id == id))).FirstOrDefault();
+            return current == null ? NotFound(new { error = "Заказ не найден" }) : Ok(current);
+        }
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        if (willBeCancelled)
+            await ReleaseReservedAsync(order.OrderItems);
+        order.StatusId = newStatus.Id;
         await db.SaveChangesAsync();
-        return Ok(new { ok = true });
+        await tx.CommitAsync();
+
+        var dto = (await ProjectOrdersAsync(db.Orders.Where(o => o.Id == id))).FirstOrDefault();
+        return dto == null ? NotFound(new { error = "Заказ не найден" }) : Ok(dto);
+    }
+
+    /// <summary>Возвращает зарезервированное количество обратно на склады.</summary>
+    private async Task ReleaseReservedAsync(IEnumerable<OrderItem> items)
+    {
+        foreach (var item in items)
+        {
+            var need = item.Quantity;
+            var stocks = await db.Stocks
+                .Where(s => s.ProductId == item.ProductId && s.Reserved > 0)
+                .OrderByDescending(s => s.Reserved)
+                .ToListAsync();
+            foreach (var stock in stocks)
+            {
+                if (need <= 0) break;
+                var take = Math.Min(stock.Reserved, need);
+                stock.Reserved -= take;
+                need -= take;
+            }
+        }
+    }
+
+    private async Task<List<OrderDto>> ProjectOrdersAsync(IQueryable<Order> query)
+    {
+        var raw = await query.Select(o => new
+        {
+            o.Id,
+            o.CreatedAt,
+            Status = new { o.Status.Id, o.Status.Name },
+            PickupPoint = new { o.PickupPoint.Id, o.PickupPoint.Name, o.PickupPoint.Address, o.PickupPoint.Phone },
+            Items = o.OrderItems.Select(i => new
+            {
+                i.ProductId,
+                Sku = i.Product.Sku,
+                Name = i.Product.Name,
+                ImageUrl = i.Product.ImageUrl,
+                i.Quantity,
+                i.Price
+            }).ToList()
+        }).ToListAsync();
+
+        return raw.Select(o =>
+        {
+            var items = o.Items.Select(i => new OrderItemDto(
+                i.ProductId, i.Sku, i.Name, i.ImageUrl, i.Quantity, i.Price, i.Price * i.Quantity)).ToList();
+            return new OrderDto(
+                o.Id,
+                o.CreatedAt,
+                new OrderStatusDto(o.Status.Id, o.Status.Name),
+                new PickupPointDto(o.PickupPoint.Id, o.PickupPoint.Name, o.PickupPoint.Address, o.PickupPoint.Phone),
+                items,
+                items.Sum(i => i.Quantity),
+                items.Sum(i => i.Sum));
+        }).ToList();
     }
 }
