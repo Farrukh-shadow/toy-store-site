@@ -1,0 +1,240 @@
+API магазина игрушек — список эндпоинтов
+
+Базовый URL: http://localhost:5238
+Формат: application/json
+Авторизация: Authorization: Bearer <token> (JWT, срок 8 часов)
+Ошибки: {"error": "текст сообщения"}
+Роли: client (по умолчанию при регистрации), manager, admin
+
+============================================================
+АВТОРИЗАЦИЯ — /api/auth
+============================================================
+
+POST /api/auth/register   (без токена)
+Запрос:  {"email": "ivan@example.com", "password": "secret123", "fullName": "Иван Иванов"}
+Ответ 200: {"id": 1, "token": "...", "role": "client", "fullName": "Иван Иванов", "email": "ivan@example.com"}
+Ошибки: 400 — неверный email / имя 2-120 симв. / пароль 6-72 байт; 409 — email уже занят
+
+POST /api/auth/login   (без токена)
+Запрос:  {"email": "ivan@example.com", "password": "secret123"}
+Ответ 200: {"id": 1, "token": "...", "role": "client", "fullName": "Иван Иванов", "email": "ivan@example.com"}
+Ошибки: 401 — неверный email или пароль
+
+GET /api/auth/me   (токен)
+Ответ 200: {"id": 1, "email": "ivan@example.com", "fullName": "Иван Иванов", "role": "client", "createdAt": "..."}
+
+============================================================
+КОРЗИНА — /api/cart   (все требуют токен)
+============================================================
+
+Корзина (объект ответа):
+{
+  "items": [
+    {"productId": 1, "sku": "TOY-001", "name": "...", "imageUrl": null,
+     "price": 2999.00, "discountPercent": 10, "finalPrice": 2699.10,
+     "quantity": 2, "available": 20, "sum": 5398.20}
+  ],
+  "totalQuantity": 2,
+  "total": 5398.20
+}
+
+GET    /api/cart                          -> 200 корзина
+POST   /api/cart/items                    тело {"productId": 1, "quantity": 2}  (quantity по умолчанию 1) -> 200 корзина
+PUT    /api/cart/items/{productId}        тело {"quantity": 3} -> 200 корзина
+DELETE /api/cart/items/{productId}        -> 200 корзина
+DELETE /api/cart                          -> 200 пустая корзина
+
+Ошибки: 400 — количество вне 1..9999; 404 — товар не найден / нет в корзине; 409 — не хватает остатка
+
+============================================================
+ЗАКАЗЫ — /api/orders
+============================================================
+
+Заказ (объект ответа):
+{
+  "id": 1,
+  "createdAt": "2026-12-17T17:44:16",
+  "status": {"id": 1, "name": "Новый"},
+  "pickupPoint": {"id": 1, "name": "Пункт выдачи «Центральный»",
+                  "address": "г. Москва, ул. Тверская, д. 1", "phone": "+7 (495) 000-00-01"},
+  "items": [
+    {"productId": 1, "sku": "TOY-001", "name": "...", "imageUrl": null,
+     "quantity": 2, "price": 2699.10, "sum": 5398.20}
+  ],
+  "totalQuantity": 2,
+  "total": 5398.20
+}
+
+GET  /api/orders/statuses   (без токена)
+Ответ 200: [{"id": 1, "name": "Новый"}, {"id": 2, "name": "Собран"},
+            {"id": 3, "name": "Выдан"}, {"id": 4, "name": "Отменён"}]
+
+POST /api/orders   (токен)
+Запрос: {"pickupPointId": 1}
+Ответ 201: заказ
+Действия: проверка остатков -> резерв stock.reserved -> создание заказа со статусом "Новый" -> очистка корзины
+Ошибки: 400 — пункт не найден / корзина пуста; 409 — не хватает товара; 500 — пуст справочник статусов
+
+GET /api/orders?status=&userId=&page=1&pageSize=20   (токен)
+client видит только свои заказы; manager/admin — все, могут фильтровать по userId
+Ответ 200: {"total": 1, "page": 1, "pageSize": 20, "items": [ заказы ]}
+
+GET /api/orders/{id}   (токен)
+Доступ: владелец заказа или manager/admin
+Ответ 200: заказ
+Ошибки: 404 — не найден; 403 — чужой заказ
+
+POST /api/orders/{id}/cancel   (токен)
+Доступ: владелец или manager/admin
+Ответ 200: заказ со статусом "Отменён", резерв возвращается на склад
+Ошибки: 404; 403; 409 — уже отменён / выданный отменить нельзя
+
+PUT /api/orders/{id}/status   (токен, роль manager или admin)
+Запрос: {"statusId": 2}   или   {"status": "Собран"}   (имя без учёта регистра)
+Ответ 200: заказ
+Особенности: при переводе в "Отменён" резерв возвращается; статус отменённого менять нельзя
+Ошибки: 400 — статус не найден; 404; 409 — нельзя менять статус отменённого заказа
+
+============================================================
+ЛИЧНЫЙ КАБИНЕТ — /api/account   (все требуют токен)
+============================================================
+
+GET /api/account/profile
+Ответ 200: {"id": 1, "email": "...", "fullName": "...", "roleId": 1, "role": "client",
+            "createdAt": "...", "ordersCount": 1, "reviewsCount": 1,
+            "favoritesCount": 1, "cartItemsCount": 0}
+
+PUT /api/account/profile
+Запрос: {"fullName": "Иван Петров"}
+Ответ 200: {"id": 1, "email": "...", "fullName": "Иван Петров"}
+Ошибки: 400 — имя 2-120 симв.; 404
+
+POST /api/account/change-password
+Запрос: {"currentPassword": "secret123", "newPassword": "secret456"}
+Ответ 200: {"message": "Пароль изменён"}
+Ошибки: 400 — неверный текущий пароль / новый пароль 6-72 байт
+
+--- Избранное ---
+GET /api/account/favorites
+Ответ 200: [{"id": 1, "sku": "TOY-001", "name": "...", "imageUrl": null,
+             "category": "Конструкторы", "brand": "LEGO", "price": 2999.00,
+             "discountPercent": 10, "finalPrice": 2699.10, "available": 20,
+             "rating": 5, "reviewsCount": 1}]
+POST   /api/account/favorites/{productId}  -> 204 (идемпотентно)
+DELETE /api/account/favorites/{productId}  -> 204 (идемпотентно)
+Ошибки: 404 — товар не найден
+
+--- Отзывы ---
+GET /api/account/reviews
+Ответ 200: [{"id": 1, "productId": 1, "productName": "...", "productImageUrl": null,
+             "rating": 5, "text": "...", "createdAt": "..."}]
+
+POST /api/account/reviews
+Запрос: {"productId": 1, "rating": 5, "text": "Отличный набор!"}
+Ответ 201: {"id": 1, "productId": 1, "rating": 5, "text": "...", "createdAt": "..."}
+Ошибки: 400 — оценка 1-5 / текст до 2000; 404 — товар не найден; 409 — отзыв уже оставлен
+
+PUT /api/account/reviews/{id}
+Запрос: {"rating": 4, "text": "Хороший набор"}
+Ответ 200: отзыв
+Ошибки: 400; 404 — отзыв не найден или чужой
+
+DELETE /api/account/reviews/{id}
+Ответ 204
+Ошибки: 404
+
+============================================================
+АДМИНИСТРИРОВАНИЕ — /api/admin   (только роль admin)
+============================================================
+
+GET /api/admin/roles
+Ответ 200: [{"id": 1, "name": "client", "usersCount": 12}, ...]
+
+POST /api/admin/roles
+Запрос: {"name": "moderator"}   (2-30 симв.)
+Ответ 201: {"id": 4, "name": "moderator"}
+Ошибки: 400 — имя; 409 — роль уже существует
+
+PUT /api/admin/roles/{id}
+Запрос: {"name": "newName"}
+Ответ 200: {"id": 4, "name": "newName"}
+Ошибки: 400 — системные роли client/manager/admin менять нельзя; 404; 409
+
+DELETE /api/admin/roles/{id}
+Ответ 204
+Ошибки: 400 — системную роль удалять нельзя; 404; 409 — роль назначена пользователям
+
+GET /api/admin/users?search=&roleId=&page=1&pageSize=20
+Ответ 200: {"total": 2, "page": 1, "pageSize": 20, "items": [
+  {"id": 1, "email": "...", "fullName": "...", "roleId": 1, "role": "client",
+   "createdAt": "...", "ordersCount": 1, "reviewsCount": 1}]}
+
+GET /api/admin/users/{id}
+Ответ 200: как элемент выше + "favoritesCount", "cartItemsCount"
+Ошибки: 404
+
+PUT /api/admin/users/{id}/role
+Запрос: {"roleId": 2}   или   {"role": "manager"}   (имя без учёта регистра)
+Ответ 200: {"id": 2, "email": "...", "fullName": "...", "roleId": 2, "role": "manager"}
+Ошибки: 400 — роль не найдена / попытка изменить свою роль; 404
+
+Без роли admin любой /api/admin/* -> 403
+
+============================================================
+ПУНКТЫ ВЫДАЧИ — /api/pickup-points
+============================================================
+
+GET /api/pickup-points   (без токена)
+Ответ 200: [{"id": 1, "name": "...", "address": "...", "phone": "..."}]
+
+GET /api/pickup-points/{id}   (без токена)
+Ответ 200: {"id": 1, "name": "...", "address": "...", "phone": "..."}
+Ошибки: 404
+
+POST /api/pickup-points   (manager или admin)
+Запрос: {"name": "...", "address": "...", "phone": "+7 ..."}   (phone необязателен)
+Ответ 201: {"id": 3, "name": "...", "address": "...", "phone": "..."}
+Ошибки: 400 — name 1-100 / address 1-200 / phone до 30
+
+PUT /api/pickup-points/{id}   (manager или admin)
+Запрос: как при создании
+Ответ 200: пункт
+Ошибки: 400; 404
+
+DELETE /api/pickup-points/{id}   (только admin)
+Ответ 204
+Ошибки: 404; 409 — к пункту привязаны заказы
+
+============================================================
+КАТАЛОГ — /api/products, /api/categories, /api/brands, /api/age-groups
+============================================================
+
+GET /api/categories, /api/brands, /api/age-groups   (без токена)
+Ответ 200: [{"id": 1, "name": "..."}]
+
+GET /api/products?search=&categoryId=&brandId=&ageGroupId=&inStockOnly=&sort=&page=&pageSize=
+(без токена; sort: name | price_asc | price_desc | discount; pageSize 1-50)
+Ответ 200: {"total": 120, "page": 1, "pageSize": 12, "items": [
+  {"id": 10, "sku": "TOY-001", "name": "...", "imageUrl": "...",
+   "category": "...", "brand": "...", "ageGroup": "6+",
+   "price": 2999.00, "discountPercent": 10, "finalPrice": 2699.10,
+   "available": 14, "rating": 4.8, "reviewsCount": 5}]}
+
+GET /api/products/{id}   (без токена)
+Ответ 200: карточка товара (описание, атрибуты, остатки по складам, отзывы)
+Ошибки: 404 — товар не найден
+
+Поиск search регистронезависим для кириллицы (ICU-коллация und-x-icu).
+
+============================================================
+ЗАМЕТКИ
+============================================================
+
+- Статусы заказов: "Новый" (назначается при оформлении), "Отменён" (возвращает резерв),
+  "Выдан" (нельзя отменить). Поддерживаются и английские алиасы new/cancelled/delivered.
+- После смены роли пользователю нужно войти заново — роль хранится в JWT.
+- Первый админ: зарегистрироваться, затем в БД
+  UPDATE users SET role_id = (SELECT id FROM roles WHERE name = 'admin') WHERE email = '...';
+- Схема БД: db/schema.sql (идемпотентна, можно запустить поверх существующей базы).
+- Документация с примерами: docs/API.md
+- Postman-коллекция: docs/ToyStore.postman_collection.json (Import -> файл; токен подставляется сам)

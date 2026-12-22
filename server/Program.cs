@@ -2,6 +2,7 @@ using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using ToyStore.Api;
 using ToyStore.Api.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -29,4 +30,5 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapGet("/", () => Results.Redirect("/welcome.html"));
+await DevSeed.RunAsync(app);   // тестовые аккаунты admin/manager (только Development)
 app.Run();

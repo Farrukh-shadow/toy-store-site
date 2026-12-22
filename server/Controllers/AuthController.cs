@@ -1,10 +1,12 @@
-﻿using System.Security.Claims;
+using System.Net.Mail;
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using ToyStore.Api.Infrastructure;
 using ToyStore.Api.Models;
 using AppUser = ToyStore.Api.Models.User;
 
@@ -19,44 +21,79 @@ public class AuthController(ToyStoreContext db, IConfiguration cfg) : Controller
     [HttpPost("register")]
     public async Task<IActionResult> Register(RegisterDto d)
     {
-        if (string.IsNullOrWhiteSpace(d.Email) || string.IsNullOrWhiteSpace(d.FullName)
-            || (d.Password?.Length ?? 0) < 6)
-            return BadRequest(new { error = "Укажите email, имя и пароль (минимум 6 символов)" });
+        var email = (d.Email ?? "").Trim().ToLowerInvariant();
+        var fullName = (d.FullName ?? "").Trim();
+        var password = d.Password ?? "";
 
-        var email = d.Email.Trim().ToLower();
+        if (email.Length == 0 || email.Length > 120 || !MailAddress.TryCreate(email, out _))
+            return BadRequest(new { error = "Укажите корректный email (до 120 символов)" });
+        if (fullName.Length < 2 || fullName.Length > 120)
+            return BadRequest(new { error = "Укажите имя (от 2 до 120 символов)" });
+        if (password.Length < 6 || Encoding.UTF8.GetByteCount(password) > 72)
+            return BadRequest(new { error = "Пароль должен быть не короче 6 символов и не длиннее 72 байт" });
+
         if (await db.Users.AnyAsync(u => u.Email == email))
             return Conflict(new { error = "Пользователь с таким email уже существует" });
 
-        var role = await db.Roles.FirstAsync(r => r.Name == "client");
+        var role = await db.Roles.FirstOrDefaultAsync(r => r.Name == "client");
+        if (role == null)
+            return StatusCode(500, new { error = "В справочнике ролей отсутствует роль client" });
+
         var user = new AppUser
         {
             Email = email,
-            FullName = d.FullName.Trim(),
-            PasswordHash = BCrypt.Net.BCrypt.HashPassword(d.Password),
+            FullName = fullName,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(password),
             RoleId = role.Id
         };
         db.Users.Add(user);
         await db.SaveChangesAsync();
-        return Ok(new { token = MakeToken(user, role.Name), role = role.Name, fullName = user.FullName });
+
+        return Ok(new
+        {
+            id = user.Id,
+            token = MakeToken(user, role.Name),
+            role = role.Name,
+            fullName = user.FullName,
+            email = user.Email
+        });
     }
 
     [HttpPost("login")]
     public async Task<IActionResult> Login(LoginDto d)
     {
-        var email = (d.Email ?? "").Trim().ToLower();
+        var email = (d.Email ?? "").Trim().ToLowerInvariant();
         var user = await db.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.Email == email);
         if (user == null || !BCrypt.Net.BCrypt.Verify(d.Password ?? "", user.PasswordHash))
             return Unauthorized(new { error = "Неверный email или пароль" });
-        return Ok(new { token = MakeToken(user, user.Role.Name), role = user.Role.Name, fullName = user.FullName });
+
+        return Ok(new
+        {
+            id = user.Id,
+            token = MakeToken(user, user.Role.Name),
+            role = user.Role.Name,
+            fullName = user.FullName,
+            email = user.Email
+        });
     }
 
     [Authorize, HttpGet("me")]
-    public IActionResult Me() => Ok(new
+    public async Task<IActionResult> Me()
     {
-        id = User.FindFirstValue(ClaimTypes.NameIdentifier),
-        email = User.FindFirstValue(ClaimTypes.Email),
-        role = User.FindFirstValue(ClaimTypes.Role)
-    });
+        var userId = User.GetUserId();
+        var user = await db.Users.Include(u => u.Role).FirstOrDefaultAsync(u => u.Id == userId);
+        if (user == null)
+            return Unauthorized(new { error = "Пользователь не найден" });
+
+        return Ok(new
+        {
+            id = user.Id,
+            email = user.Email,
+            fullName = user.FullName,
+            role = user.Role.Name,
+            createdAt = user.CreatedAt
+        });
+    }
 
     private string MakeToken(AppUser u, string role)
     {
