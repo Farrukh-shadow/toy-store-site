@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ToyStore.Api.Infrastructure;
 using ToyStore.Api.Models;
 
 namespace ToyStore.Api.Controllers;
@@ -28,16 +29,10 @@ public class CatalogController(ToyStoreContext db) : ControllerBase
         pageSize = Math.Clamp(pageSize, 1, 50);
         var q = db.Products.AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var s = $"%{search.Trim()}%";
-            q = q.Where(p =>
-                EF.Functions.ILike(EF.Functions.Collate(p.Name, "und-x-icu"), s) ||
-                EF.Functions.ILike(EF.Functions.Collate(p.Sku, "und-x-icu"), s));
-        }
         if (categoryId != null) q = q.Where(p => p.CategoryId == categoryId);
         if (brandId != null) q = q.Where(p => p.BrandId == brandId);
         if (ageGroupId != null) q = q.Where(p => p.AgeGroupId == ageGroupId);
+        q = await ProductSearch.ApplyAsync(q, search);
         if (inStockOnly) q = q.Where(p => p.Stocks.Sum(s => s.Quantity - s.Reserved) > 0);
 
         q = sort switch

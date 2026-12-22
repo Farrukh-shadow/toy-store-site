@@ -5,13 +5,34 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5238" },
-    { "key": "token", "value": "" },
-    { "key": "productId", "value": "1" },
-    { "key": "pickupPointId", "value": "1" },
-    { "key": "orderId", "value": "1" },
-    { "key": "reviewId", "value": "1" },
-    { "key": "userId", "value": "2" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5238"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "productId",
+      "value": "1"
+    },
+    {
+      "key": "pickupPointId",
+      "value": "1"
+    },
+    {
+      "key": "orderId",
+      "value": "1"
+    },
+    {
+      "key": "reviewId",
+      "value": "1"
+    },
+    {
+      "key": "userId",
+      "value": "2"
+    }
   ],
   "item": [
     {
@@ -36,7 +57,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"ivan@example.com\",\n  \"password\": \"secret123\",\n  \"fullName\": \"Иван Иванов\"\n}"
@@ -63,7 +89,12 @@
           ],
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"ivan@example.com\",\n  \"password\": \"secret123\"\n}"
@@ -75,8 +106,73 @@
           "name": "Текущий пользователь",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Вход: тестовый админ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@toystore.test\",\n  \"password\": \"Admin123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Вход: тестовый менеджер",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  pm.collectionVariables.set('token', pm.response.json().token);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"manager@toystore.test\",\n  \"password\": \"Manager123!\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
           }
         }
       ]
@@ -121,7 +217,12 @@
           "name": "Профиль",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/account/profile"
           }
         },
@@ -130,10 +231,19 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"fullName\": \"Иван Петров\"\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"fullName\": \"Иван Петров\"\n}"
+            },
             "url": "{{baseUrl}}/api/account/profile"
           }
         },
@@ -142,10 +252,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"secret456\"\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"secret123\",\n  \"newPassword\": \"secret456\"\n}"
+            },
             "url": "{{baseUrl}}/api/account/change-password"
           }
         },
@@ -153,7 +272,12 @@
           "name": "Избранное — список",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/account/favorites"
           }
         },
@@ -161,7 +285,12 @@
           "name": "Избранное — добавить",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/account/favorites/{{productId}}"
           }
         },
@@ -169,7 +298,12 @@
           "name": "Избранное — удалить",
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/account/favorites/{{productId}}"
           }
         },
@@ -177,7 +311,12 @@
           "name": "Отзывы — мои",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/account/reviews"
           }
         },
@@ -199,10 +338,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"productId\": {{productId}},\n  \"rating\": 5,\n  \"text\": \"Отличный набор!\"\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"rating\": 5,\n  \"text\": \"Отличный набор!\"\n}"
+            },
             "url": "{{baseUrl}}/api/account/reviews"
           }
         },
@@ -211,10 +359,19 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"rating\": 4,\n  \"text\": \"Хороший набор\"\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"text\": \"Хороший набор\"\n}"
+            },
             "url": "{{baseUrl}}/api/account/reviews/{{reviewId}}"
           }
         },
@@ -222,8 +379,26 @@
           "name": "Отзывы — удалить",
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/account/reviews/{{reviewId}}"
+          }
+        },
+        {
+          "name": "Покупки (выданные заказы)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/account/purchases"
           }
         }
       ]
@@ -235,7 +410,12 @@
           "name": "Корзина",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/cart"
           }
         },
@@ -244,10 +424,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"productId\": {{productId}},\n  \"quantity\": 2\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": {{productId}},\n  \"quantity\": 2\n}"
+            },
             "url": "{{baseUrl}}/api/cart/items"
           }
         },
@@ -256,10 +445,19 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"quantity\": 3\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 3\n}"
+            },
             "url": "{{baseUrl}}/api/cart/items/{{productId}}"
           }
         },
@@ -267,7 +465,12 @@
           "name": "Удалить из корзины",
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/cart/items/{{productId}}"
           }
         },
@@ -275,7 +478,12 @@
           "name": "Очистить корзину",
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/cart"
           }
         },
@@ -297,10 +505,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"pickupPointId\": {{pickupPointId}}\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickupPointId\": {{pickupPointId}}\n}"
+            },
             "url": "{{baseUrl}}/api/orders"
           }
         },
@@ -308,7 +525,12 @@
           "name": "Мои заказы (покупки)",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/orders"
           }
         },
@@ -316,7 +538,12 @@
           "name": "Заказ по ID",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/orders/{{orderId}}"
           }
         },
@@ -324,7 +551,12 @@
           "name": "Отменить заказ",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/orders/{{orderId}}/cancel"
           }
         },
@@ -333,10 +565,19 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"statusId\": 2\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statusId\": 2\n}"
+            },
             "url": "{{baseUrl}}/api/orders/{{orderId}}/status"
           }
         }
@@ -349,7 +590,12 @@
           "name": "Роли",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/admin/roles"
           }
         },
@@ -358,10 +604,19 @@
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"name\": \"moderator\"\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"moderator\"\n}"
+            },
             "url": "{{baseUrl}}/api/admin/roles"
           }
         },
@@ -369,7 +624,12 @@
           "name": "Пользователи",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/admin/users?page=1&pageSize=20"
           }
         },
@@ -377,7 +637,12 @@
           "name": "Пользователь по ID",
           "request": {
             "method": "GET",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/admin/users/{{userId}}"
           }
         },
@@ -386,25 +651,40 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
-            "body": { "mode": "raw", "raw": "{\n  \"role\": \"manager\"\n}" },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"role\": \"manager\"\n}"
+            },
             "url": "{{baseUrl}}/api/admin/users/{{userId}}/role"
           }
         }
       ]
     },
     {
-      "name": "6. Пункты выдачи (manager/admin)",
+      "name": "6. Пункты выдачи (изменение только admin)",
       "item": [
         {
           "name": "Создать пункт выдачи",
           "request": {
             "method": "POST",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -418,8 +698,14 @@
           "request": {
             "method": "PUT",
             "header": [
-              { "key": "Authorization", "value": "Bearer {{token}}" },
-              { "key": "Content-Type", "value": "application/json" }
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
             ],
             "body": {
               "mode": "raw",
@@ -432,8 +718,229 @@
           "name": "Удалить пункт выдачи (admin)",
           "request": {
             "method": "DELETE",
-            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
             "url": "{{baseUrl}}/api/pickup-points/3"
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Админ: товары (только admin)",
+      "item": [
+        {
+          "name": "Список товаров",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products?page=1&pageSize=20&sort=name"
+          }
+        },
+        {
+          "name": "Товар по id",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products/{{productId}}"
+          }
+        },
+        {
+          "name": "Склады",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/warehouses"
+          }
+        },
+        {
+          "name": "Загрузить изображение (form-data, поле file)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": []
+                }
+              ]
+            },
+            "url": "{{baseUrl}}/api/admin/products/image"
+          }
+        },
+        {
+          "name": "Добавить товар",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"TOY-9001\",\n  \"name\": \"Тестовый конструктор\",\n  \"description\": \"Описание\",\n  \"categoryId\": 1,\n  \"brandId\": 1,\n  \"ageGroupId\": 1,\n  \"retailPrice\": 2499,\n  \"purchasePrice\": 1700,\n  \"discountPercent\": 10,\n  \"imageUrl\": null,\n  \"attributes\": [\n    {\n      \"name\": \"Материал\",\n      \"value\": \"Пластик\"\n    }\n  ],\n  \"stock\": [\n    {\n      \"warehouseId\": 1,\n      \"quantity\": 40,\n      \"reserved\": 0\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Изменить товар",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products/{{productId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"TOY-9001\",\n  \"name\": \"Тестовый конструктор\",\n  \"description\": \"Описание\",\n  \"categoryId\": 1,\n  \"brandId\": 1,\n  \"ageGroupId\": 1,\n  \"retailPrice\": 2499,\n  \"purchasePrice\": 1700,\n  \"discountPercent\": 10,\n  \"imageUrl\": null,\n  \"attributes\": [\n    {\n      \"name\": \"Материал\",\n      \"value\": \"Пластик\"\n    }\n  ],\n  \"stock\": [\n    {\n      \"warehouseId\": 1,\n      \"quantity\": 40,\n      \"reserved\": 0\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Удалить товар",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/products/{{productId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Админ: заказы (только admin)",
+      "item": [
+        {
+          "name": "Все заказы (manager/admin)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders?page=1&pageSize=20"
+          }
+        },
+        {
+          "name": "Сменить статус",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/orders/{{orderId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statusId\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Создать заказ для пользователя",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": 2,\n  \"pickupPointId\": 1,\n  \"items\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 1\n    }\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Сменить пункт выдачи заказа",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders/{{orderId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pickupPointId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Удалить заказ",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api/admin/orders/{{orderId}}"
           }
         }
       ]

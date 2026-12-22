@@ -23,6 +23,8 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
 
     public record OrderStatusDto(int Id, string Name);
 
+    public record CustomerDto(int Id, string FullName, string Email);
+
     public record PickupPointDto(int Id, string Name, string Address, string? Phone);
 
     public record OrderDto(
@@ -32,7 +34,8 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
         PickupPointDto PickupPoint,
         List<OrderItemDto> Items,
         int TotalQuantity,
-        decimal Total);
+        decimal Total,
+        CustomerDto Customer);
 
     private bool IsStaff => User.IsInRole("admin") || User.IsInRole("manager");
 
@@ -196,7 +199,7 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
         return dto == null ? NotFound(new { error = "Заказ не найден" }) : Ok(dto);
     }
 
-    [Authorize(Roles = "admin,manager"), HttpPut("{id:int}/status")]
+    [Authorize(Roles = "admin"), HttpPut("{id:int}/status")]
     public async Task<IActionResult> UpdateStatus(int id, UpdateOrderStatusDto d)
     {
         var order = await db.Orders
@@ -226,6 +229,11 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
         if (wasCancelled && !willBeCancelled)
             return Conflict(new { error = "Нельзя изменить статус отменённого заказа" });
 
+        var wasDelivered = OrderStatusNames.IsDelivered(order.Status.Name);
+        var willBeDelivered = OrderStatusNames.IsDelivered(newStatus.Name);
+        if (wasDelivered && !willBeDelivered)
+            return Conflict(new { error = "Нельзя изменить статус выданного заказа" });
+
         if (newStatus.Id == order.StatusId)
         {
             var current = (await ProjectOrdersAsync(db.Orders.Where(o => o.Id == id))).FirstOrDefault();
@@ -235,6 +243,8 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
         await using var tx = await db.Database.BeginTransactionAsync();
         if (willBeCancelled)
             await ReleaseReservedAsync(order.OrderItems);
+        else if (willBeDelivered)
+            await StockOperations.FinalizeDeliveredAsync(db, order.OrderItems);   // товар ушёл со склада
         order.StatusId = newStatus.Id;
         await db.SaveChangesAsync();
         await tx.CommitAsync();
@@ -270,6 +280,7 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
             o.Id,
             o.CreatedAt,
             Status = new { o.Status.Id, o.Status.Name },
+            Customer = new { o.User.Id, o.User.FullName, o.User.Email },
             PickupPoint = new { o.PickupPoint.Id, o.PickupPoint.Name, o.PickupPoint.Address, o.PickupPoint.Phone },
             Items = o.OrderItems.Select(i => new
             {
@@ -293,7 +304,8 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
                 new PickupPointDto(o.PickupPoint.Id, o.PickupPoint.Name, o.PickupPoint.Address, o.PickupPoint.Phone),
                 items,
                 items.Sum(i => i.Quantity),
-                items.Sum(i => i.Sum));
+                items.Sum(i => i.Sum),
+                new CustomerDto(o.Customer.Id, o.Customer.FullName, o.Customer.Email));
         }).ToList();
     }
 }

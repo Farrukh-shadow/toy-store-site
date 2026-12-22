@@ -410,7 +410,15 @@ async function loadProducts() {
         renderPagination(result.total);
 
     } catch (error) {
-        // Используем демонстрационные данные, если API недоступно.
+        // Демо-данные только при ?demo=1, иначе показываем настоящую ошибку сервера
+        if (!new URLSearchParams(location.search).has('demo')) {
+            currentProducts = [];
+            $('catalogInfo').textContent = 'Не удалось загрузить товары';
+            grid.textContent = 'Ошибка: ' + error.message;
+            renderPagination(0);
+            return;
+        }
+
 
         const result = filterDemoProducts();
 

@@ -89,15 +89,9 @@ public class AdminController(ToyStoreContext db) : ControllerBase
         pageSize = Math.Clamp(pageSize, 1, 100);
 
         var query = db.Users.AsQueryable();
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var s = $"%{search.Trim()}%";
-            query = query.Where(u =>
-                EF.Functions.ILike(EF.Functions.Collate(u.Email, "und-x-icu"), s) ||
-                EF.Functions.ILike(EF.Functions.Collate(u.FullName, "und-x-icu"), s));
-        }
         if (roleId != null)
             query = query.Where(u => u.RoleId == roleId);
+        query = await UserSearch.ApplyAsync(query, search);
 
         var total = await query.CountAsync();
         var items = await query

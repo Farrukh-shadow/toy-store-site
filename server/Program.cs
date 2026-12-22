@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using ToyStore.Api;
@@ -8,7 +9,8 @@ using ToyStore.Api.Models;
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddDbContext<ToyStoreContext>(o =>
     o.UseNpgsql(builder.Configuration.GetConnectionString("Db")));
-builder.Services.AddControllers();
+builder.Services.AddControllers().ConfigureApiBehaviorOptions(o =>
+    o.InvalidModelStateResponseFactory = _ => new BadRequestObjectResult(new { error = "Некорректные данные запроса" }));
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod()));
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(o =>
     o.TokenValidationParameters = new TokenValidationParameters

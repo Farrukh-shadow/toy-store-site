@@ -26,7 +26,7 @@ public class PickupPointsController(ToyStoreContext db) : ControllerBase
         return point == null ? NotFound(new { error = "Пункт выдачи не найден" }) : Ok(point);
     }
 
-    [Authorize(Roles = "admin,manager"), HttpPost]
+    [Authorize(Roles = "admin"), HttpPost]
     public async Task<IActionResult> Create(PickupPointDto d)
     {
         var (name, address, phone, error) = Validate(d);
@@ -39,7 +39,7 @@ public class PickupPointsController(ToyStoreContext db) : ControllerBase
         return Created($"/api/pickup-points/{point.Id}", new { point.Id, point.Name, point.Address, point.Phone });
     }
 
-    [Authorize(Roles = "admin,manager"), HttpPut("{id:int}")]
+    [Authorize(Roles = "admin"), HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, PickupPointDto d)
     {
         var point = await db.PickupPoints.FindAsync(id);

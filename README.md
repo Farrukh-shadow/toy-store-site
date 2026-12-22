@@ -1,3 +1,4 @@
+
 # ПРИМЕЧАНИЕ ВСЯ ИНФОРМАЦИЯ В README, ЛИШЬ ВРЕМЕННАЯ, И С ГОТОВЫМ ПРОЕКТ ИМЕЕТ МАЛО ОБЩЕГО
 # SCP Toy Store
 **SCP — Smile, Create, Play**  
@@ -439,3 +440,63 @@ git push origin pusse-ui
 ---
 
 **Примечание:** инструкция подготовлена по структуре репозитория и исходному коду из проверенного архива проекта. После добавления SQL-скрипта и новых API разделы об инициализации БД и доступных маршрутах необходимо актуализировать.
+=======
+# Магазин игрушек (Toy Store)
+
+Учебный проект: интернет-магазин игрушек с актуальными остатками на складах. Состоит из базы данных PostgreSQL, сервера с REST API (ASP.NET Core, C#) и сайта (HTML, CSS, JavaScript), который сервер отдаёт сам.
+
+## Возможности
+- Вход, регистрация и просмотр в роли гостя.
+- Каталог: карточки товаров, поиск, фильтры (категория, бренд, возраст, наличие), сортировка, страница товара (описание, характеристики, цена, скидка, остатки, отзывы).
+- Корзина, оформление заказа с выбором пункта выдачи, отмена заказа.
+- Личный кабинет клиента: профиль, избранное, заказы, покупки, отзывы.
+- Менеджер: просмотр заказов других пользователей.
+- Администратор: товары (добавление, изменение, удаление, фото, характеристики, остатки), заказы, пункты выдачи, пользователи и роли.
+
+Подробнее о ролях: `docs/ADMIN_API.md` (таблица прав).
+
+## Структура
+```
+db/        schema.sql (создание БД), import_data.py + xlsx (импорт данных заказчика), test_seed.sql
+server/    ASP.NET Core Web API: Controllers, Models, Infrastructure, wwwroot (сайт)
+docs/      API.md, API_ENDPOINTS.txt, ADMIN_API.md, Postman-коллекция, ER / Use Case / диаграмма классов, UI_TASKS_FOR_PUSSE.md
+```
+
+## Быстрый старт
+Нужны: .NET SDK, PostgreSQL (pgAdmin), Python 3.
+
+1. **База данных.** В pgAdmin создайте базу `toystore`, откройте Query Tool, загрузите `db/schema.sql` и выполните (F5). Скрипт можно запускать повторно.
+2. **Данные заказчика.** В папке `db`:
+   ```bash
+   pip install openpyxl psycopg2-binary
+   set PGPASSWORD=пароль_postgres
+   python import_data.py
+   ```
+   Скрипт читает `toy_store_inventory_catalog.xlsx`, нормализует данные и загружает их в БД в одной транзакции (повторный запуск дублей не создаёт).
+3. **Настройки.** Скопируйте `server/appsettings.Development.example.json` в `server/appsettings.Development.json` и впишите пароль PostgreSQL и любую длинную строку в `Jwt:Key`. Файл не попадает в git.
+4. **Запуск.**
+   ```bash
+   cd server
+   dotnet run
+   ```
+   Сайт откроется на `http://localhost:5238`.
+
+## Тестовые аккаунты
+При запуске в режиме Development автоматически создаются:
+
+| Роль | Email | Пароль |
+|---|---|---|
+| Администратор | admin@toystore.test | Admin123! |
+| Менеджер | manager@toystore.test | Manager123! |
+
+Клиентов создаёт регистрация на сайте (она выдаёт только роль `client`).
+
+## Документация
+- `docs/API.md`, `docs/API_ENDPOINTS.txt`: описание API с примерами.
+- `docs/ADMIN_API.md`: админка товаров и заказов, загрузка изображений, права ролей.
+- `docs/ToyStore.postman_collection.json`: коллекция запросов для Postman.
+- `docs/er_diagram.png`, `docs/use_case_diagram.png`, `docs/class_diagram.png` (рядом версии `.svg`).
+- `docs/UI_TASKS_FOR_PUSSE.md`: задание на интерфейс.
+
+## Технологии
+PostgreSQL 3НФ, ASP.NET Core Web API, Entity Framework Core (Npgsql), JWT, BCrypt, HTML/CSS/JS.

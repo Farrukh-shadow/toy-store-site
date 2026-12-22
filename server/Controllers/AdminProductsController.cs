@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using ToyStore.Api.Infrastructure;
 using ToyStore.Api.Models;
 
 namespace ToyStore.Api.Controllers;
@@ -36,16 +37,10 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
         pageSize = Math.Clamp(pageSize, 1, 100);
         var q = db.Products.AsQueryable();
 
-        if (!string.IsNullOrWhiteSpace(search))
-        {
-            var s = $"%{search.Trim()}%";
-            q = q.Where(p =>
-                EF.Functions.ILike(EF.Functions.Collate(p.Name, "und-x-icu"), s) ||
-                EF.Functions.ILike(EF.Functions.Collate(p.Sku, "und-x-icu"), s));
-        }
         if (categoryId != null) q = q.Where(p => p.CategoryId == categoryId);
         if (brandId != null) q = q.Where(p => p.BrandId == brandId);
         if (ageGroupId != null) q = q.Where(p => p.AgeGroupId == ageGroupId);
+        q = await ProductSearch.ApplyAsync(q, search);
 
         q = sort switch
         {

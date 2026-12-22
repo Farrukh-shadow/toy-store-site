@@ -485,3 +485,6 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# локальные настройки с паролем БД и ключом JWT (шаблон: server/appsettings.Development.example.json)
+server/appsettings.Development.json
