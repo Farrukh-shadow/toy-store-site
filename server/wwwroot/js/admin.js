@@ -242,7 +242,7 @@
                 <td>${lines || '—'}<small>${o.totalQuantity||0} шт.</small></td>
                 <td><b>${price(o.total)}</b></td>
                 <td><select class="table-select" data-order-status="${o.id}">${statusOptions}</select></td>
-                <td class="action-cell"><button class="admin-small" data-save-order="${o.id}">Статус</button><button class="admin-small" data-edit-order-address="${o.id}">Адрес</button><button class="admin-small" data-edit-order-items="${o.id}">Состав</button><button class="admin-small danger" data-delete-order="${o.id}">Удалить</button></td>
+                <td class="action-cell"><button class="admin-small" data-save-order="${o.id}">Статус</button><button class="admin-small" data-edit-order-address="${o.id}">Адрес</button><button class="admin-small" data-set-order-pickup="${o.id}">Пункт</button><button class="admin-small" data-edit-order-items="${o.id}">Состав</button><button class="admin-small danger" data-delete-order="${o.id}">Удалить</button></td>
             </tr>`;
         }).join('') : '<tr><td colspan="7" class="table-empty">Заказы не найдены.</td></tr>';
     }
@@ -253,6 +253,7 @@
         const editAddress = event.target.closest('[data-edit-order-address]');
         const del = event.target.closest('[data-delete-order]');
         const editItems = event.target.closest('[data-edit-order-items]');
+        const setPickup = event.target.closest('[data-set-order-pickup]');
         try {
             if (save) {
                 const id = Number(save.dataset.saveOrder);
@@ -269,6 +270,22 @@
                 if (address === null) return;
                 await api('/admin/orders/' + id, 'PUT', {deliveryAddress:address.trim(),deliveryLatitude:order?.deliveryLatitude??null,deliveryLongitude:order?.deliveryLongitude??null});
                 notice('Адрес заказа №' + id + ' обновлён.');
+                await loadOrders();
+            }
+            if (setPickup) {
+                const id = Number(setPickup.dataset.setOrderPickup);
+                const order = orders.find(x => x.id === id);
+                if (!order) return;
+                const availablePoints = pickupPoints.map(point => point.id + ': ' + point.name + ' — ' + point.address).join('\n');
+                const selected = prompt('Введите ID пункта выдачи (домашний адрес можно выбрать кнопкой «Адрес»):\n' + availablePoints, order.pickupPoint?.id ?? '');
+                if (selected === null) return;
+                const pickupPointId = Number(selected.trim());
+                if (!Number.isInteger(pickupPointId) || !pickupPoints.some(point => point.id === pickupPointId)) {
+                    notice('Укажите ID существующего пункта выдачи.', true);
+                    return;
+                }
+                await api('/admin/orders/' + id, 'PUT', {pickupPointId});
+                notice('Способ доставки заказа №' + id + ' изменён.');
                 await loadOrders();
             }
             if (editItems) {
