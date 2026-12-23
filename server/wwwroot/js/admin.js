@@ -269,7 +269,13 @@
                 const current = order?.deliveryAddress || order?.pickupPoint?.address || '';
                 const address = prompt('Новый адрес доставки (пустой адрес не допускается):', current);
                 if (address === null) return;
-                await api('/admin/orders/' + id, 'PUT', {deliveryAddress:address.trim(),deliveryLatitude:order?.deliveryLatitude??null,deliveryLongitude:order?.deliveryLongitude??null});
+                const nextAddress = address.trim();
+                const sameAddress = nextAddress === current;
+                await api('/admin/orders/' + id, 'PUT', {
+                    deliveryAddress: nextAddress,
+                    deliveryLatitude: sameAddress ? (order?.deliveryLatitude ?? null) : null,
+                    deliveryLongitude: sameAddress ? (order?.deliveryLongitude ?? null) : null
+                });
                 notice('Адрес заказа №' + id + ' обновлён.');
                 await loadOrders();
             }
