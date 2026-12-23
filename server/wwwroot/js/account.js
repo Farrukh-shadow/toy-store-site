@@ -160,7 +160,10 @@
         const items = data.transactions || [];
         host.replaceChildren();
         if (!items.length) {
-            host.appendChild(el('p', 'wallet-empty', 'Операций пока нет. Пополните демо-карту, чтобы начать покупки.'));
+            const emptyMessage = document.createElement('p');
+            emptyMessage.className = 'wallet-empty';
+            emptyMessage.textContent = 'Операций пока нет. Пополните демо-карту, чтобы начать покупки.';
+            host.appendChild(emptyMessage);
             return;
         }
         host.innerHTML = items.map(item => {
