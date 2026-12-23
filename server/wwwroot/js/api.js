@@ -84,13 +84,13 @@ function renderHeader() {
 
     add('Каталог', 'index.html');
 
-    if (role === 'client' || role === 'admin') {
-        add('Корзина', 'cart.html');
+    if (role === 'client' || role === 'admin' || role === 'manager') {
+        if (role === 'client' || role === 'admin') add('Корзина', 'cart.html');
         add('Личный кабинет', 'account.html');
     }
 
     if (role === 'manager') {
-        add('Заказы', 'admin.html');
+        add('Заказы', 'manager-orders.html');
     }
 
     if (role === 'admin') {

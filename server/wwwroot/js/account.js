@@ -1,0 +1,61 @@
+(() => {
+    const $ = id => document.getElementById(id);
+    const notice = (message, error = false) => { $('accountNotice').textContent = message; $('accountNotice').classList.toggle('error', error); };
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const price = value => money(Number(value || 0));
+    const date = value => value ? new Date(value).toLocaleString('ru-RU') : 'Дата не указана';
+    const empty = text => '<div class="empty-state">' + esc(text) + '</div>';
+    let reviews = [];
+
+    function requireClient() {
+        if (!localStorage.getItem('token')) { location.href = 'login.html?mode=login'; return false; }
+        if (!['client','manager','admin'].includes(getRole())) { location.href = 'login.html?mode=login'; return false; }
+        return true;
+    }
+    async function loadProfile() {
+        const p = await api('/account/profile');
+        $('fullName').value = p.fullName || '';
+        $('email').value = p.email || '';
+        $('role').value = p.role || getRole();
+        $('avatar').textContent = (p.fullName || 'S').trim().charAt(0).toUpperCase();
+        $('ordersCount').textContent = p.ordersCount ?? 0;
+        $('favoritesCount').textContent = p.favoritesCount ?? 0;
+        $('reviewsCount').textContent = p.reviewsCount ?? 0;
+        localStorage.setItem('fullName', p.fullName || '');
+    }
+    async function loadOrders() {
+        const data = await api('/orders?page=1&pageSize=50');
+        const items = data.items || [];
+        $('ordersCount').textContent = data.total ?? items.length;
+        $('ordersList').innerHTML = items.length ? items.map(o => '<article class="order-card"><div class="order-top"><div><h3>Заказ №' + o.id + '</h3><p>' + esc(date(o.createdAt)) + '</p></div><span class="status-pill">' + esc(o.status?.name || 'Без статуса') + '</span></div><p>Пункт выдачи: ' + esc(o.pickupPoint?.name || '—') + ' · ' + esc(o.pickupPoint?.address || '') + '</p><div class="order-items">' + (o.items || []).map(i => esc(i.name) + ' × ' + i.quantity + ' — ' + price(i.sum)).join('<br>') + '<br><b>Итого: ' + price(o.total) + '</b></div></article>').join('') : empty('Заказов пока нет.');
+    }
+    async function loadPurchases() {
+        const items = await api('/account/purchases');
+        $('purchasesCount').textContent = items.length;
+        $('purchasesList').innerHTML = items.length ? items.map(i => '<article class="product-mini">' + (i.imageUrl ? '<img src="' + esc(i.imageUrl) + '" alt="">' : '<img alt="" src="images/placeholder.png">') + '<div><h3>' + esc(i.productName) + '</h3><p>Заказ №' + i.orderId + ' · ' + i.quantity + ' шт.</p><p>' + price(i.sum) + '</p><a href="product.html?id=' + i.productId + '">Открыть товар</a></div></article>').join('') : empty('Выданных покупок пока нет.');
+    }
+    async function loadFavorites() {
+        const items = await api('/account/favorites');
+        $('favoritesCount').textContent = items.length;
+        $('favoritesList').innerHTML = items.length ? items.map(i => '<article class="product-mini">' + (i.imageUrl ? '<img src="' + esc(i.imageUrl) + '" alt="">' : '<div class="product-placeholder">🧸</div>') + '<div><h3>' + esc(i.name) + '</h3><p>' + price(i.finalPrice ?? i.price) + '</p><a href="product.html?id=' + i.id + '">Открыть товар</a><br><button class="remove-button" data-favorite-remove="' + i.id + '">Убрать из избранного</button></div></article>').join('') : empty('В избранном пока ничего нет.');
+    }
+    async function loadReviews() {
+        reviews = await api('/account/reviews');
+        $('reviewsCount').textContent = reviews.length;
+        $('reviewsList').innerHTML = reviews.length ? reviews.map(r => '<article class="review-card"><div class="review-top"><div><h3>' + esc(r.productName || ('Товар #' + r.productId)) + '</h3><p>' + esc(date(r.createdAt)) + '</p></div><b>' + '★'.repeat(Math.max(0,Math.min(5,r.rating))) + '</b></div><p>' + esc(r.text || 'Без комментария') + '</p><div class="review-actions"><button class="secondary-button" data-review-edit="' + r.id + '">Изменить</button> <button class="remove-button" data-review-delete="' + r.id + '">Удалить</button></div></article>').join('') : empty('Вы ещё не оставляли отзывы.');
+    }
+    $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const result = await api('/account/profile','PUT',{fullName:$('fullName').value.trim()}); localStorage.setItem('fullName',result.fullName); $('avatar').textContent=result.fullName.charAt(0).toUpperCase(); notice('Данные профиля сохранены.'); } catch(err) { notice(err.message,true); } });
+    $('passwordForm').addEventListener('submit', async e => { e.preventDefault(); const next=$('newPassword').value; if(next!==$('repeatPassword').value){notice('Новые пароли не совпадают.',true);return;} try { await api('/account/change-password','POST',{currentPassword:$('currentPassword').value,newPassword:next}); e.target.reset(); notice('Пароль успешно изменён.'); } catch(err){notice(err.message,true);} });
+    $('reviewForm').addEventListener('submit', async e => { e.preventDefault(); try { await api('/account/reviews','POST',{productId:Number($('reviewProductId').value),rating:Number($('reviewRating').value),text:$('reviewText').value.trim()}); e.target.reset(); notice('Спасибо! Отзыв опубликован.'); await loadReviews(); } catch(err){notice(err.message,true);} });
+    document.addEventListener('click', async e => {
+        const fav=e.target.closest('[data-favorite-remove]'); const edit=e.target.closest('[data-review-edit]'); const del=e.target.closest('[data-review-delete]');
+        try {
+            if(fav){await api('/account/favorites/'+fav.dataset.favoriteRemove,'DELETE');notice('Товар удалён из избранного.');await loadFavorites();}
+            if(edit){const r=reviews.find(x=>String(x.id)===edit.dataset.reviewEdit);if(!r)return;const rating=prompt('Новая оценка от 1 до 5:',r.rating);if(rating===null)return;const text=prompt('Текст отзыва:',r.text||'');if(text===null)return;await api('/account/reviews/'+r.id,'PUT',{rating:Number(rating),text});notice('Отзыв обновлён.');await loadReviews();}
+            if(del && confirm('Удалить этот отзыв?')){await api('/account/reviews/'+del.dataset.reviewDelete,'DELETE');notice('Отзыв удалён.');await loadReviews();}
+        } catch(err){notice(err.message,true);}
+    });
+    $('logoutLink').addEventListener('click',e=>{e.preventDefault();logout();});
+    async function init(){if(!requireClient())return;try{await Promise.all([loadProfile(),loadOrders(),loadPurchases(),loadFavorites(),loadReviews()]);}catch(err){notice(err.message,true);if(/401|авторизац/i.test(err.message))setTimeout(()=>location.href='login.html?mode=login',900);}}
+    init();
+})();
