@@ -7,7 +7,7 @@ using ToyStore.Api.Models;
 
 namespace ToyStore.Api.Controllers;
 
-[ApiController, Route("api/account"), Authorize(Roles = "client,admin")]
+[ApiController, Route("api/account"), Authorize(Roles = "client,manager,admin")]
 public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : ControllerBase
 {
     public record UpdateProfileDto(string FullName, string? Address = null, decimal? AddressLatitude = null, decimal? AddressLongitude = null);
@@ -176,6 +176,7 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
 
     // ----- Избранное -----
 
+    [Authorize(Roles = "client,admin")]
     [HttpGet("favorites")]
     public async Task<IActionResult> Favorites()
     {
@@ -218,6 +219,7 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
         return Ok(items);
     }
 
+    [Authorize(Roles = "client,admin")]
     [HttpPost("favorites/{productId:int}")]
     public async Task<IActionResult> AddFavorite(int productId)
     {
@@ -239,6 +241,7 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
         return NoContent();
     }
 
+    [Authorize(Roles = "client,admin")]
     [HttpDelete("favorites/{productId:int}")]
     public async Task<IActionResult> RemoveFavorite(int productId)
     {
@@ -259,6 +262,7 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
 
     // ----- Отзывы -----
 
+    [Authorize(Roles = "client,admin")]
     [HttpGet("reviews")]
     public async Task<IActionResult> Reviews()
     {
@@ -281,6 +285,7 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
         return Ok(reviews);
     }
 
+    [Authorize(Roles = "client,admin")]
     [HttpPost("reviews")]
     public async Task<IActionResult> CreateReview(CreateReviewDto d)
     {
@@ -318,6 +323,7 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
         });
     }
 
+    [Authorize(Roles = "client,admin")]
     [HttpPut("reviews/{id:int}")]
     public async Task<IActionResult> UpdateReview(int id, UpdateReviewDto d)
     {
@@ -347,6 +353,7 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
         });
     }
 
+    [Authorize(Roles = "client,admin")]
     [HttpDelete("reviews/{id:int}")]
     public async Task<IActionResult> DeleteReview(int id)
     {
