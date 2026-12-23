@@ -201,7 +201,7 @@ https://АДРЕС-NGROK/api/categories
 
 В репозитории есть SQL-схема `db/schema.sql`. Для новой пустой базы выполните этот файл в pgAdmin Query Tool или через `psql`. Скрипт создаёт таблицы и справочники, но не удаляет уже существующие данные.
 
-**Если база уже существует:** выполните оба SQL-файла миграции один раз в той же базе `toystore`:
+**Если база уже существует:** выполните все три SQL-файла миграции один раз в той же базе `toystore`:
 
 ```powershell
 psql -U postgres -d toystore -f server/Database/2026-12-23-profile-avatar-address.sql
