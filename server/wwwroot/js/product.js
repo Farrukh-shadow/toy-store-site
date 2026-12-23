@@ -238,7 +238,7 @@ function renderProduct(product, similarProducts) {
     const role = typeof getRole === 'function'
         ? getRole()
         : (localStorage.getItem('role') || 'guest');
-    const canAddToCart = role === 'client' || role === 'admin';
+    const canAddToCart = ['client', 'manager', 'admin'].includes(role);
     productPageEl('addToCartButton').hidden = !canAddToCart;
     productPageEl('loginToBuy').hidden = role !== 'guest';
 
