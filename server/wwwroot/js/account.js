@@ -167,7 +167,7 @@
         const form = new FormData();
         form.append('file', file);
         try {
-            const host = location.port === '5238' ? '' : 'https://matriarch-oversweet-climate.ngrok-free.dev';
+            const host = (typeof API_HOST !== 'undefined') ? API_HOST : '';
             const response = await fetch(host + '/api/account/avatar', {
                 method: 'POST',
                 headers: { Authorization: 'Bearer ' + localStorage.getItem('token'), 'ngrok-skip-browser-warning': '1' },
