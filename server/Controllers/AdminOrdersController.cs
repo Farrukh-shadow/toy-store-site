@@ -26,9 +26,14 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
         var ids = d.Items.Select(i => i.ProductId).ToList();
         if (ids.Distinct().Count() != ids.Count)
             return BadRequest(new { error = "Один товар указан несколько раз" });
-        var user = await db.Users.FindAsync(d.UserId);
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        var user = await db.Users
+            .FromSqlInterpolated($"SELECT * FROM users WHERE id = {d.UserId} FOR UPDATE")
+            .FirstOrDefaultAsync();
         if (user == null)
             return BadRequest(new { error = "Пользователь не найден" });
+
         PickupPoint? pickupPoint = null;
         if (d.PickupPointId.HasValue)
         {
@@ -48,18 +53,31 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
         foreach (var line in d.Items)
         {
             var p = products.First(x => x.Id == line.ProductId);
-            var available = p.Stocks.Sum(s => s.Quantity - s.Reserved);
+            var available = p.Stocks.Sum(st => st.Quantity - st.Reserved);
             if (line.Quantity > available)
                 return Conflict(new { error = $"Недостаточно товара «{p.Name}» (доступно {available})" });
         }
 
+        var total = d.Items.Sum(line =>
+        {
+            var product = products.First(p => p.Id == line.ProductId);
+            return Pricing.FinalPrice(product.RetailPrice, product.DiscountPercent) * line.Quantity;
+        });
+        if (user.WalletBalance < total)
+            return StatusCode(402, new
+            {
+                error = $"Недостаточно средств на SCP-карте выбранного пользователя. Нужно {total:N2} ₽, доступно {user.WalletBalance:N2} ₽.",
+                balance = user.WalletBalance,
+                required = total,
+                shortfall = total - user.WalletBalance
+            });
+
         var statuses = await db.OrderStatuses.ToListAsync();
-        var status = statuses.FirstOrDefault(s => OrderStatusNames.IsNew(s.Name))
-                     ?? statuses.OrderBy(s => s.Id).FirstOrDefault();
+        var status = statuses.FirstOrDefault(st => OrderStatusNames.IsNew(st.Name))
+                     ?? statuses.OrderBy(st => st.Id).FirstOrDefault();
         if (status == null)
             return StatusCode(500, new { error = "Справочник статусов заказов пуст" });
 
-        await using var tx = await db.Database.BeginTransactionAsync();
         var order = new Order
         {
             UserId = d.UserId,
@@ -72,28 +90,42 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
         };
         foreach (var line in d.Items)
         {
-            var p = products.First(x => x.Id == line.ProductId);
+            var product = products.First(p => p.Id == line.ProductId);
             var need = line.Quantity;
-            foreach (var s in p.Stocks.OrderBy(s => s.WarehouseId))
+            foreach (var stock in product.Stocks.OrderBy(st => st.WarehouseId))
             {
                 if (need <= 0) break;
-                var free = s.Quantity - s.Reserved;
+                var free = stock.Quantity - stock.Reserved;
                 if (free <= 0) continue;
                 var take = Math.Min(free, need);
-                s.Reserved += take;
+                stock.Reserved += take;
                 need -= take;
             }
             order.OrderItems.Add(new OrderItem
             {
-                ProductId = p.Id,
+                ProductId = product.Id,
                 Quantity = line.Quantity,
-                Price = Pricing.FinalPrice(p.RetailPrice, p.DiscountPercent)
+                Price = Pricing.FinalPrice(product.RetailPrice, product.DiscountPercent)
             });
         }
+
+        user.WalletBalance -= total;
         db.Orders.Add(order);
         await db.SaveChangesAsync();
+
+        db.WalletTransactions.Add(new WalletTransaction
+        {
+            UserId = d.UserId,
+            OrderId = order.Id,
+            Type = "purchase",
+            Amount = total,
+            Provider = "SCP Wallet",
+            Description = $"Оплата заказа №{order.Id} (создан администратором)",
+            CreatedAt = DateTime.Now
+        });
+        await db.SaveChangesAsync();
         await tx.CommitAsync();
-        return Created($"/api/orders/{order.Id}", new { id = order.Id });
+        return Created($"/api/orders/{order.Id}", new { id = order.Id, paid = total });
     }
 
     // Обновляет адрес/пункт доставки и/или состав заказа с пересчётом складских резервов.
@@ -196,6 +228,53 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
                     });
                 }
             }
+            var paidTotal = (await db.WalletTransactions
+                .Where(t => t.OrderId == order.Id && t.Type == "purchase")
+                .SumAsync(t => (decimal?)t.Amount) ?? 0m)
+                - (await db.WalletTransactions
+                    .Where(t => t.OrderId == order.Id && t.Type == "refund")
+                    .SumAsync(t => (decimal?)t.Amount) ?? 0m);
+            var updatedTotal = order.OrderItems.Sum(i => i.Price * i.Quantity);
+            var difference = updatedTotal - paidTotal;
+
+            if (paidTotal > 0m && difference != 0m)
+            {
+                var walletUser = await db.Users
+                    .FromSqlInterpolated($"SELECT * FROM users WHERE id = {order.UserId} FOR UPDATE")
+                    .FirstOrDefaultAsync();
+                if (walletUser == null)
+                    return NotFound(new { error = "Пользователь заказа не найден" });
+
+                if (difference > 0m)
+                {
+                    if (walletUser.WalletBalance < difference)
+                        return StatusCode(402, new
+                        {
+                            error = $"Для изменения заказа не хватает {difference:N2} ₽ на SCP-карте пользователя.",
+                            balance = walletUser.WalletBalance,
+                            required = difference
+                        });
+                    walletUser.WalletBalance -= difference;
+                    db.WalletTransactions.Add(new WalletTransaction
+                    {
+                        UserId = order.UserId, OrderId = order.Id, Type = "purchase",
+                        Amount = difference, Provider = "SCP Wallet",
+                        Description = $"Доплата к заказу №{order.Id}", CreatedAt = DateTime.Now
+                    });
+                }
+                else
+                {
+                    var refundAmount = -difference;
+                    walletUser.WalletBalance += refundAmount;
+                    db.WalletTransactions.Add(new WalletTransaction
+                    {
+                        UserId = order.UserId, OrderId = order.Id, Type = "refund",
+                        Amount = refundAmount, Provider = "SCP Wallet",
+                        Description = $"Возврат разницы после изменения заказа №{order.Id}", CreatedAt = DateTime.Now
+                    });
+                }
+            }
+
             await db.SaveChangesAsync();
             await tx.CommitAsync();
         }
@@ -204,6 +283,33 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
             await db.SaveChangesAsync();
         }
         return Ok(new { id = order.Id, pickupPointId = order.PickupPointId, deliveryAddress = order.DeliveryAddress });
+    }
+
+    private async Task RefundWalletPaymentAsync(Order order)
+    {
+        var paid = (await db.WalletTransactions
+            .Where(t => t.OrderId == order.Id && t.Type == "purchase")
+            .SumAsync(t => (decimal?)t.Amount) ?? 0m)
+            - (await db.WalletTransactions
+                .Where(t => t.OrderId == order.Id && t.Type == "refund")
+                .SumAsync(t => (decimal?)t.Amount) ?? 0m);
+        if (paid <= 0m)
+            return;
+
+        var user = await db.Users
+            .FromSqlInterpolated($"SELECT * FROM users WHERE id = {order.UserId} FOR UPDATE")
+            .FirstOrDefaultAsync();
+        if (user == null)
+            throw new InvalidOperationException("Не найден владелец оплаченного заказа.");
+
+        user.WalletBalance += paid;
+        db.WalletTransactions.Add(new WalletTransaction
+        {
+            UserId = order.UserId, OrderId = order.Id, Type = "refund",
+            Amount = paid, Provider = "SCP Wallet",
+            Description = $"Возврат после удаления заказа №{order.Id} администратором",
+            CreatedAt = DateTime.Now
+        });
     }
 
     // Удаляет заказ. Если он не отменён и не выдан, резерв возвращается на склады.
@@ -219,6 +325,7 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
         await using var tx = await db.Database.BeginTransactionAsync();
         if (!OrderStatusNames.IsCancelled(order.Status.Name) && !OrderStatusNames.IsDelivered(order.Status.Name))
             await StockOperations.ReleaseReservedAsync(db, order.OrderItems);
+        await RefundWalletPaymentAsync(order);
         db.Orders.Remove(order);   // позиции заказа удаляются каскадом
         await db.SaveChangesAsync();
         await tx.CommitAsync();
