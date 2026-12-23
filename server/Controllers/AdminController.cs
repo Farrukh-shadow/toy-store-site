@@ -181,10 +181,16 @@ public class AdminController(ToyStoreContext db, IWebHostEnvironment env) : Cont
                 return Conflict(new { error = "Нельзя понизить последнего администратора" });
         }
 
+        var normalizedAddress = string.IsNullOrWhiteSpace(address) ? null : address;
+        if (!string.Equals(user.Address, normalizedAddress, StringComparison.Ordinal))
+        {
+            user.AddressLatitude = null;
+            user.AddressLongitude = null;
+        }
         user.Email = email;
         user.FullName = fullName;
         user.RoleId = role.Id;
-        user.Address = string.IsNullOrWhiteSpace(address) ? null : address;
+        user.Address = normalizedAddress;
         await db.SaveChangesAsync();
         return Ok(new { user.Id, user.Email, user.FullName, user.RoleId, Role = role.Name, user.AvatarUrl, user.Address });
     }
