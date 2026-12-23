@@ -1,7 +1,8 @@
 
-const API_HOST = location.port === '5238'
-    ? ''
-    : 'https://matriarch-oversweet-climate.ngrok-free.dev';
+const isSameOriginApi = location.port === '5238' ||
+    location.hostname.endsWith('.ngrok-free.dev') ||
+    location.hostname.endsWith('.ngrok-free.app');
+const API_HOST = isSameOriginApi ? '' : 'https://matriarch-oversweet-climate.ngrok-free.dev';
 
 const $ = id => document.getElementById(id);
 
