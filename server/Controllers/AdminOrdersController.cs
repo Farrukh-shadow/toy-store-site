@@ -172,18 +172,29 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
                 }
             }
 
-            db.OrderItems.RemoveRange(order.OrderItems.ToList());
-            order.OrderItems.Clear();
+            var existingLines = order.OrderItems.ToDictionary(i => i.ProductId);
+            var requestedIds = d.Items.Select(i => i.ProductId).ToHashSet();
+            foreach (var oldLine in order.OrderItems.Where(i => !requestedIds.Contains(i.ProductId)).ToList())
+                db.OrderItems.Remove(oldLine);
+
             foreach (var line in d.Items)
             {
                 var product = products.First(p => p.Id == line.ProductId);
-                order.OrderItems.Add(new OrderItem
+                if (existingLines.TryGetValue(line.ProductId, out var existingLine))
                 {
-                    OrderId = order.Id,
-                    ProductId = product.Id,
-                    Quantity = line.Quantity,
-                    Price = Pricing.FinalPrice(product.RetailPrice, product.DiscountPercent)
-                });
+                    existingLine.Quantity = line.Quantity;
+                    existingLine.Price = Pricing.FinalPrice(product.RetailPrice, product.DiscountPercent);
+                }
+                else
+                {
+                    order.OrderItems.Add(new OrderItem
+                    {
+                        OrderId = order.Id,
+                        ProductId = product.Id,
+                        Quantity = line.Quantity,
+                        Price = Pricing.FinalPrice(product.RetailPrice, product.DiscountPercent)
+                    });
+                }
             }
             await db.SaveChangesAsync();
             await tx.CommitAsync();
