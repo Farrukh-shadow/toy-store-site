@@ -651,3 +651,7 @@ main {
         padding: 25px;
     }
 }
+
+.add-to-cart-button{width:100%;margin-top:12px;padding:11px 14px;border:0;border-radius:5px;background:var(--accent);color:#fff;font:inherit;font-weight:700;cursor:pointer;transition:opacity .2s,background .2s}
+.add-to-cart-button:hover:not(:disabled){opacity:.88}.add-to-cart-button:disabled{opacity:.55;cursor:not-allowed}
+.add-to-cart-button.added{background:#39845a}
