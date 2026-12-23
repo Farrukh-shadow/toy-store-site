@@ -8,6 +8,16 @@
     let reviews = [];
     let loadedProfile = null;
 
+    function updateAccountNavigation() {
+        const role = getRole();
+        const cart = $('accountCartLink');
+        const managerOrders = $('accountManagerOrdersLink');
+        const admin = $('accountAdminLink');
+        if (cart) cart.hidden = !['client','admin'].includes(role);
+        if (managerOrders) managerOrders.hidden = role !== 'manager';
+        if (admin) admin.hidden = role !== 'admin';
+    }
+
     function requireClient() {
         if (!localStorage.getItem('token')) { location.href = 'login.html?mode=login'; return false; }
         if (!['client','manager','admin'].includes(getRole())) { location.href = 'login.html?mode=login'; return false; }
@@ -238,6 +248,7 @@
     $('logoutLink').addEventListener('click',e=>{e.preventDefault();logout();});
     async function init() {
         if (!requireClient()) return;
+        updateAccountNavigation();
 
         const mapPromise = ensureLeaflet();
 
