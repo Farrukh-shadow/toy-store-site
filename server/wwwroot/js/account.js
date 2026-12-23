@@ -168,6 +168,16 @@
         $('reviewsCount').textContent = reviews.length;
         $('reviewsList').innerHTML = reviews.length ? reviews.map(r => '<article class="review-card"><div class="review-top"><div><h3>' + esc(r.productName || ('Товар #' + r.productId)) + '</h3><p>' + esc(date(r.createdAt)) + '</p></div><b>' + '★'.repeat(Math.max(0,Math.min(5,r.rating))) + '</b></div><p>' + esc(r.text || 'Без комментария') + '</p><div class="review-actions"><button class="secondary-button" data-review-edit="' + r.id + '">Изменить</button> <button class="remove-button" data-review-delete="' + r.id + '">Удалить</button></div></article>').join('') : empty('Вы ещё не оставляли отзывы.');
     }
+    $('address').addEventListener('input', () => {
+        $('addressLatitude').value = '';
+        $('addressLongitude').value = '';
+        if (addressMap && addressMarker) {
+            addressMap.removeLayer(addressMarker);
+            addressMarker = null;
+        }
+        showMapStatus('Адрес изменён вручную. Нажмите «Найти адрес на карте» или выберите новую точку, чтобы сохранить актуальные координаты.');
+    });
+
     let lastAddressSearchAt = 0;
     $('findAddressOnMap').addEventListener('click', async () => {
         const query = $('address').value.trim();
