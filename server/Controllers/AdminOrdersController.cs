@@ -325,7 +325,8 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
         await using var tx = await db.Database.BeginTransactionAsync();
         if (!OrderStatusNames.IsCancelled(order.Status.Name) && !OrderStatusNames.IsDelivered(order.Status.Name))
             await StockOperations.ReleaseReservedAsync(db, order.OrderItems);
-        await RefundWalletPaymentAsync(order);
+        if (!OrderStatusNames.IsDelivered(order.Status.Name))
+            await RefundWalletPaymentAsync(order);
         db.Orders.Remove(order);   // позиции заказа удаляются каскадом
         await db.SaveChangesAsync();
         await tx.CommitAsync();
