@@ -25,6 +25,8 @@ public partial class User
 
     public decimal? AddressLongitude { get; set; }
 
+    public decimal WalletBalance { get; set; }
+
     public virtual ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
 
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
