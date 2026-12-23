@@ -338,6 +338,10 @@ public partial class ToyStoreContext : DbContext
                 .HasColumnName("full_name");
             entity.Property(e => e.PasswordHash).HasColumnName("password_hash");
             entity.Property(e => e.RoleId).HasColumnName("role_id");
+            entity.Property(e => e.AvatarUrl).HasMaxLength(500).HasColumnName("avatar_url");
+            entity.Property(e => e.Address).HasMaxLength(300).HasColumnName("address");
+            entity.Property(e => e.AddressLatitude).HasPrecision(10, 7).HasColumnName("address_latitude");
+            entity.Property(e => e.AddressLongitude).HasPrecision(10, 7).HasColumnName("address_longitude");
 
             entity.HasOne(d => d.Role).WithMany(p => p.Users)
                 .HasForeignKey(d => d.RoleId)
