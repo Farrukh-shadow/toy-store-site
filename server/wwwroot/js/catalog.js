@@ -155,10 +155,16 @@ async function loadBrands() {
 // Создание карточки товара
 
 function createProductCard(product) {
-    const card = makeElement('a', 'product-card');
-
-    card.href = 'product.html?id=' +
-        encodeURIComponent(product.id);
+    const card = makeElement('article', 'product-card');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'link');
+    const openProduct = () => { location.href = 'product.html?id=' + encodeURIComponent(product.id); };
+    card.addEventListener('click', event => {
+        if (!event.target.closest('button')) openProduct();
+    });
+    card.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.target.closest('button')) openProduct();
+    });
 
     const imageBox = makeElement('div', 'product-image');
 
