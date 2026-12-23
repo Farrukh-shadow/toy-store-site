@@ -5,14 +5,16 @@
     const make = (tag, cls, value) => { const node = document.createElement(tag); if (cls) node.className = cls; if (value != null) node.textContent = value; return node; };
     let cart = null;
 
-    async function loadPickupPoints() {
-        const points = await api('/pickup-points');
-        const select = $('pickupPoint');
-        select.replaceChildren(new Option('Выберите пункт выдачи', ''));
-        points.forEach(point => {
-            const option = new Option(point.name + ' — ' + point.address, point.id);
-            select.appendChild(option);
-        });
+    let profile = null;
+    async function loadDeliveryAddress() {
+        profile = await api('/account/profile');
+        const address = String(profile.address || '').trim();
+        $('deliveryAddressText').textContent = address || 'Адрес не указан.';
+        $('deliveryAddressNotice').textContent = address
+            ? 'Заказ будет оформлен с доставкой по сохранённому адресу.'
+            : 'Чтобы оформить заказ, сначала укажите адрес в личном кабинете.';
+        $('createOrder').disabled = !address || !(cart?.items?.length);
+        return !!address;
     }
 
     function renderCart() {
@@ -22,7 +24,7 @@
         $('totalQuantity').textContent = cart?.totalQuantity ?? 0;
         $('cartTotal').textContent = price(cart?.total);
         $('clearCart').disabled = items.length === 0;
-        $('createOrder').disabled = items.length === 0;
+        $('createOrder').disabled = items.length === 0 || !String(profile?.address || '').trim();
         if (!items.length) {
             host.appendChild(make('p', 'cart-empty', 'Корзина пока пуста. Вернитесь в каталог и добавьте товары.'));
             return;
@@ -76,23 +78,32 @@
     });
 
     $('createOrder').addEventListener('click', async () => {
-        const pickupPointId = Number($('pickupPoint').value);
-        if (!pickupPointId) { notice('Выберите пункт выдачи.', true); return; }
         if (!cart?.items?.length) { notice('Корзина пуста.', true); return; }
+        if (!String(profile?.address || '').trim()) {
+            notice('Сначала укажите адрес доставки в личном кабинете.', true);
+            return;
+        }
         const button = $('createOrder'); button.disabled = true;
         try {
-            const order = await api('/orders', 'POST', { pickupPointId });
+            const order = await api('/orders', 'POST', {});
             await loadCart();
-            notice('Заказ №' + order.id + ' успешно оформлен.');
+            await loadDeliveryAddress();
+            notice('Заказ №' + order.id + ' успешно оформлен на ваш адрес.');
         } catch (error) { notice(error.message, true); }
-        finally { button.disabled = !(cart?.items?.length); }
+        finally { button.disabled = !(cart?.items?.length) || !String(profile?.address || '').trim(); }
     });
 
     $('logoutLink').addEventListener('click', event => { event.preventDefault(); logout(); });
     async function init() {
         if (!localStorage.getItem('token')) { location.href = 'login.html?mode=login'; return; }
-        try { await Promise.all([loadCart(), loadPickupPoints()]); }
-        catch (error) { notice(error.message, true); }
+        if (!['client','admin'].includes(getRole())) {
+            location.href = getRole() === 'manager' ? 'manager-orders.html' : 'login.html?mode=login';
+            return;
+        }
+        try {
+            await loadCart();
+            await loadDeliveryAddress();
+        } catch (error) { notice(error.message, true); }
     }
     init();
 })();
