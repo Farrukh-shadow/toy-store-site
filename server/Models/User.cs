@@ -17,6 +17,14 @@ public partial class User
 
     public DateTime? CreatedAt { get; set; }
 
+    public string? AvatarUrl { get; set; }
+
+    public string? Address { get; set; }
+
+    public decimal? AddressLatitude { get; set; }
+
+    public decimal? AddressLongitude { get; set; }
+
     public virtual ICollection<CartItem> CartItems { get; set; } = new List<CartItem>();
 
     public virtual ICollection<Order> Orders { get; set; } = new List<Order>();
