@@ -9,7 +9,13 @@ public partial class Order
 
     public int UserId { get; set; }
 
-    public int PickupPointId { get; set; }
+    public int? PickupPointId { get; set; }
+
+    public string? DeliveryAddress { get; set; }
+
+    public decimal? DeliveryLatitude { get; set; }
+
+    public decimal? DeliveryLongitude { get; set; }
 
     public int StatusId { get; set; }
 
@@ -17,7 +23,7 @@ public partial class Order
 
     public virtual ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
 
-    public virtual PickupPoint PickupPoint { get; set; } = null!;
+    public virtual PickupPoint? PickupPoint { get; set; }
 
     public virtual OrderStatus Status { get; set; } = null!;
 
