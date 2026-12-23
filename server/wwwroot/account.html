@@ -7,6 +7,7 @@
 <div class="account-layout"><aside class="account-menu"><a href="#profile" class="selected">Профиль</a><a href="#orders">Мои заказы</a><a href="#purchases">Покупки</a><a href="#favorites">Избранное</a><a href="#reviews">Мои отзывы</a><a href="#security">Безопасность</a></aside><div class="account-content">
 <section class="account-panel" id="profile"><div class="panel-heading"><div><span class="section-label">ЛИЧНЫЕ ДАННЫЕ</span><h2>Профиль</h2></div></div><form id="profileForm" class="profile-form"><label>Имя и фамилия<input id="fullName" minlength="2" maxlength="120" required></label><label>Email<input id="email" type="email" disabled></label><label>Роль<input id="role" disabled></label>
 <label>Адрес доставки<input id="address" maxlength="300" placeholder="Укажите улицу, дом, город"></label>
+<button id="findAddressOnMap" class="secondary-button address-search-button" type="button">Найти адрес на карте</button>
 <div class="address-help">Введите адрес вручную или выберите точку на карте. Координаты сохранятся вместе с адресом.</div>
 <div id="addressMap" class="address-map" aria-label="Карта выбора адреса"></div><p id="addressMapStatus" class="address-map-status" role="status">Загружаем карту…</p>
 <input id="addressLatitude" type="hidden"><input id="addressLongitude" type="hidden">
