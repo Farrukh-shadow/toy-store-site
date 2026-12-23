@@ -273,7 +273,7 @@
         }
     });
 
-    $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const result = await api('/account/profile','PUT',{fullName:$('fullName').value.trim(),address:$('address').value.trim(),addressLatitude:$('addressLatitude').value===''?null:Number($('addressLatitude').value),addressLongitude:$('addressLongitude').value===''?null:Number($('addressLongitude').value)}); localStorage.setItem('fullName',result.fullName); renderAvatar(result.avatarUrl, result.fullName); notice('Данные профиля сохранены.'); } catch(err) { notice(err.message,true); } });
+    $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const result = await api('/account/profile','PUT',{fullName:$('fullName').value.trim(),address:$('address').value.trim(),addressLatitude:$('addressLatitude').value===''?null:Number($('addressLatitude').value),addressLongitude:$('addressLongitude').value===''?null:Number($('addressLongitude').value)}); localStorage.setItem('fullName',result.fullName); renderAvatar(result.avatarUrl, result.fullName); $('walletCardHolder').textContent = result.fullName || 'Пользователь SCP'; notice('Данные профиля сохранены.'); } catch(err) { notice(err.message,true); } });
     $('avatarForm').addEventListener('submit', async e => {
         e.preventDefault();
         const file = $('avatarFile').files[0];
