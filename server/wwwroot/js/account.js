@@ -12,12 +12,66 @@
         if (!['client','manager','admin'].includes(getRole())) { location.href = 'login.html?mode=login'; return false; }
         return true;
     }
+    function renderAvatar(url, fullName) {
+        const node = $('avatar');
+        node.replaceChildren();
+        if (url) {
+            const image = document.createElement('img');
+            image.src = url + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+            image.alt = 'Аватар профиля';
+            node.appendChild(image);
+        } else {
+            node.textContent = (fullName || 'S').trim().charAt(0).toUpperCase();
+        }
+    }
+
+    let addressMap, addressMarker;
+    function initializeAddressMap(profile) {
+        const host = $('addressMap');
+        if (!host || addressMap || !window.L) {
+            if (host && !window.L) host.textContent = 'Карта не загрузилась. Адрес можно ввести вручную.';
+            return;
+        }
+        const lat = Number(profile.addressLatitude);
+        const lng = Number(profile.addressLongitude);
+        const hasPoint = Number.isFinite(lat) && Number.isFinite(lng) &&
+            profile.addressLatitude != null && profile.addressLongitude != null;
+        addressMap = L.map(host).setView(hasPoint ? [lat, lng] : [55.75, 37.61], hasPoint ? 15 : 4);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap contributors'
+        }).addTo(addressMap);
+        if (hasPoint) addressMarker = L.marker([lat, lng]).addTo(addressMap);
+        addressMap.on('click', async event => {
+            const pointLat = Number(event.latlng.lat.toFixed(7));
+            const pointLng = Number(event.latlng.lng.toFixed(7));
+            $('addressLatitude').value = pointLat;
+            $('addressLongitude').value = pointLng;
+            if (addressMarker) addressMarker.setLatLng(event.latlng);
+            else addressMarker = L.marker(event.latlng).addTo(addressMap);
+            try {
+                const response = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
+                    encodeURIComponent(pointLat) + '&lon=' + encodeURIComponent(pointLng));
+                if (!response.ok) throw new Error('Геокодер временно недоступен');
+                const result = await response.json();
+                if (result.display_name) $('address').value = result.display_name.slice(0, 300);
+            } catch (error) {
+                notice('Точка выбрана. Введите адрес вручную, если он не определился.', true);
+            }
+        });
+        setTimeout(() => addressMap.invalidateSize(), 100);
+    }
+
     async function loadProfile() {
         const p = await api('/account/profile');
         $('fullName').value = p.fullName || '';
         $('email').value = p.email || '';
         $('role').value = p.role || getRole();
-        $('avatar').textContent = (p.fullName || 'S').trim().charAt(0).toUpperCase();
+        renderAvatar(p.avatarUrl, p.fullName);
+        $('address').value = p.address || '';
+        $('addressLatitude').value = p.addressLatitude ?? '';
+        $('addressLongitude').value = p.addressLongitude ?? '';
+        initializeAddressMap(p);
         $('ordersCount').textContent = p.ordersCount ?? 0;
         $('favoritesCount').textContent = p.favoritesCount ?? 0;
         $('reviewsCount').textContent = p.reviewsCount ?? 0;
@@ -44,7 +98,28 @@
         $('reviewsCount').textContent = reviews.length;
         $('reviewsList').innerHTML = reviews.length ? reviews.map(r => '<article class="review-card"><div class="review-top"><div><h3>' + esc(r.productName || ('Товар #' + r.productId)) + '</h3><p>' + esc(date(r.createdAt)) + '</p></div><b>' + '★'.repeat(Math.max(0,Math.min(5,r.rating))) + '</b></div><p>' + esc(r.text || 'Без комментария') + '</p><div class="review-actions"><button class="secondary-button" data-review-edit="' + r.id + '">Изменить</button> <button class="remove-button" data-review-delete="' + r.id + '">Удалить</button></div></article>').join('') : empty('Вы ещё не оставляли отзывы.');
     }
-    $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const result = await api('/account/profile','PUT',{fullName:$('fullName').value.trim()}); localStorage.setItem('fullName',result.fullName); $('avatar').textContent=result.fullName.charAt(0).toUpperCase(); notice('Данные профиля сохранены.'); } catch(err) { notice(err.message,true); } });
+    $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const result = await api('/account/profile','PUT',{fullName:$('fullName').value.trim(),address:$('address').value.trim(),addressLatitude:$('addressLatitude').value===''?null:Number($('addressLatitude').value),addressLongitude:$('addressLongitude').value===''?null:Number($('addressLongitude').value)}); localStorage.setItem('fullName',result.fullName); renderAvatar(result.avatarUrl, result.fullName); notice('Данные профиля сохранены.'); } catch(err) { notice(err.message,true); } });
+    $('avatarForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const file = $('avatarFile').files[0];
+        if (!file) { notice('Выберите изображение.', true); return; }
+        if (file.size > 3 * 1024 * 1024) { notice('Размер изображения не должен превышать 3 МБ.', true); return; }
+        const form = new FormData();
+        form.append('file', file);
+        try {
+            const host = location.port === '5238' ? '' : 'https://matriarch-oversweet-climate.ngrok-free.dev';
+            const response = await fetch(host + '/api/account/avatar', {
+                method: 'POST',
+                headers: { Authorization: 'Bearer ' + localStorage.getItem('token') },
+                body: form
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(result?.error || 'Не удалось загрузить аватар');
+            renderAvatar(result.avatarUrl, $('fullName').value);
+            $('avatarFile').value = '';
+            notice('Аватар сохранён.');
+        } catch (error) { notice(error.message, true); }
+    });
     $('passwordForm').addEventListener('submit', async e => { e.preventDefault(); const next=$('newPassword').value; if(next!==$('repeatPassword').value){notice('Новые пароли не совпадают.',true);return;} try { await api('/account/change-password','POST',{currentPassword:$('currentPassword').value,newPassword:next}); e.target.reset(); notice('Пароль успешно изменён.'); } catch(err){notice(err.message,true);} });
     $('reviewForm').addEventListener('submit', async e => { e.preventDefault(); try { await api('/account/reviews','POST',{productId:Number($('reviewProductId').value),rating:Number($('reviewRating').value),text:$('reviewText').value.trim()}); e.target.reset(); notice('Спасибо! Отзыв опубликован.'); await loadReviews(); } catch(err){notice(err.message,true);} });
     document.addEventListener('click', async e => {
