@@ -6,7 +6,7 @@ using ToyStore.Api.Models;
 
 namespace ToyStore.Api.Controllers;
 
-// Управление заказами администратором: создать заказ для пользователя, сменить пункт выдачи, удалить.
+// Полное управление заказами администратором: создание, изменение доставки и состава, удаление.
 // Просмотр заказов: GET /api/orders (для manager и admin), смена статуса: PUT /api/orders/{id}/status (admin).
 [ApiController, Route("api/admin/orders"), Authorize(Roles = "admin")]
 public class AdminOrdersController(ToyStoreContext db) : ControllerBase
@@ -96,7 +96,7 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
         return Created($"/api/orders/{order.Id}", new { id = order.Id });
     }
 
-    // Меняет пункт выдачи заказа. Состав заказа не редактируется (чтобы не нарушить резервы на складах).
+    // Обновляет адрес/пункт доставки и/или состав заказа с пересчётом складских резервов.
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateOrderDto d)
     {
