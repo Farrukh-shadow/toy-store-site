@@ -85,7 +85,7 @@ function renderHeader() {
     add('Каталог', 'index.html');
 
     if (role === 'client' || role === 'admin' || role === 'manager') {
-        if (role === 'client' || role === 'admin') add('Корзина', 'cart.html');
+        if (role === 'client' || role === 'admin' || role === 'manager') add('Корзина', 'cart.html');
         add('Личный кабинет', 'account.html');
     }
 
