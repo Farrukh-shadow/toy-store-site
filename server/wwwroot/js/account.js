@@ -36,11 +36,19 @@
         ];
         for (const src of sources) {
             const loaded = await new Promise(resolve => {
+                let completed = false;
+                const finish = value => {
+                    if (completed) return;
+                    completed = true;
+                    clearTimeout(timeout);
+                    resolve(value);
+                };
+                const timeout = setTimeout(() => finish(false), 5000);
                 const script = document.createElement('script');
                 script.src = src;
                 script.async = true;
-                script.onload = () => resolve(!!window.L);
-                script.onerror = () => resolve(false);
+                script.onload = () => finish(!!window.L);
+                script.onerror = () => finish(false);
                 document.head.appendChild(script);
             });
             if (loaded) return true;
@@ -184,9 +192,7 @@
     async function init() {
         if (!requireClient()) return;
 
-        const mapAvailable = await ensureLeaflet();
-        if (mapAvailable) initializeAddressMap({});
-        else initializeAddressMap({});
+        const mapPromise = ensureLeaflet();
 
         const sections = [
             ['профиль', loadProfile],
@@ -205,6 +211,11 @@
                 }
             }
         }));
+
+        const mapAvailable = await mapPromise;
+        initializeAddressMap({});
+        if (!mapAvailable) showMapStatus('Карта не загрузилась с двух источников. Введите адрес вручную; для выбора координат проверьте доступ к CDN и картографическим серверам.', true);
+
         if (failures.length) notice('Не удалось загрузить: ' + failures.join(' · '), true);
     }
     init();
