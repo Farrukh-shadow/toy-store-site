@@ -238,9 +238,9 @@ function renderProduct(product, similarProducts) {
     const role = typeof getRole === 'function'
         ? getRole()
         : (localStorage.getItem('role') || 'guest');
-    const canAddToCart = ['client', 'manager', 'admin'].includes(role);
+    const canAddToCart = ['client', 'admin'].includes(role);
     productPageEl('addToCartButton').hidden = !canAddToCart;
-    productPageEl('loginToBuy').hidden = role !== 'guest';
+    productPageEl('loginToBuy').hidden = true;
 
     productPageEl('addToCartButton').disabled = available <= 0;
 }
@@ -294,33 +294,26 @@ async function addCurrentProductToCart() {
 }
 
 function updateProductHeader() {
-    const role = typeof getRole === 'function'
-        ? getRole()
-        : (localStorage.getItem('role') || 'guest');
+    const role = getRole();
     const account = productPageEl('accountLink');
     const cart = productPageEl('cartLink');
-    const managerCart = productPageEl('managerCartLink');
+    const managerOrders = productPageEl('managerOrdersLink');
+    const adminPanel = productPageEl('adminPanelLink');
 
-    if (role === 'guest') {
-        account.textContent = '♙ Войти';
-        account.href = 'login.html?mode=login';
-        cart.textContent = '🛒 Корзина';
-        cart.href = 'login.html?mode=login';
-    } else {
-        if (managerCart) managerCart.hidden = role !== 'manager';
-        account.textContent = '♙ ' + (localStorage.getItem('fullName') || 'Аккаунт');
-        account.href = 'account.html';
-        if (role === 'manager') {
-            cart.textContent = 'Заказы';
-            cart.href = 'manager-orders.html';
-        } else if (role === 'admin') {
-            cart.textContent = 'Админ-панель';
-            cart.href = 'admin.html';
-        } else {
-            cart.textContent = '🛒 Корзина';
-            cart.href = 'cart.html';
-        }
+    if (account) {
+        account.hidden = false;
+        account.textContent = role === 'guest'
+            ? '♙ Войти'
+            : '♙ ' + (localStorage.getItem('fullName') || 'Личный кабинет');
+        account.href = role === 'guest' ? 'login.html?mode=login' : 'account.html';
     }
+    if (cart) {
+        cart.hidden = !['client', 'admin'].includes(role);
+        cart.textContent = '🛒 Корзина';
+        cart.href = 'cart.html';
+    }
+    if (managerOrders) managerOrders.hidden = role !== 'manager';
+    if (adminPanel) adminPanel.hidden = role !== 'admin';
 }
 
 updateProductHeader();
