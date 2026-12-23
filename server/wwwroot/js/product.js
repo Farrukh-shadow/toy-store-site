@@ -299,6 +299,7 @@ function updateProductHeader() {
         : (localStorage.getItem('role') || 'guest');
     const account = productPageEl('accountLink');
     const cart = productPageEl('cartLink');
+    const managerCart = productPageEl('managerCartLink');
 
     if (role === 'guest') {
         account.textContent = '♙ Войти';
@@ -306,6 +307,7 @@ function updateProductHeader() {
         cart.textContent = '🛒 Корзина';
         cart.href = 'login.html?mode=login';
     } else {
+        if (managerCart) managerCart.hidden = role !== 'manager';
         account.textContent = '♙ ' + (localStorage.getItem('fullName') || 'Аккаунт');
         account.href = 'account.html';
         if (role === 'manager') {
