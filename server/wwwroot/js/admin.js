@@ -2,6 +2,7 @@
     const $ = id => document.getElementById(id);
     const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const price = value => money(Number(value || 0));
+    const asset = value => value && value.startsWith('/') && typeof API_HOST !== 'undefined' && API_HOST ? API_HOST + value : value;
     const date = value => value ? new Date(value).toLocaleString('ru-RU') : '—';
     const notice = (message, error = false) => {
         $('adminNotice').textContent = message;
@@ -89,7 +90,7 @@
             const rows = result.items || [];
             $('productsTable').innerHTML = rows.length ? rows.map(p => `
                 <tr>
-                    <td><div class="admin-product-cell">${p.imageUrl ? '<img src="'+esc(p.imageUrl)+'" alt="">' : '<span class="admin-thumb-placeholder">🧸</span>'}<b>${esc(p.name)}</b></div></td>
+                    <td><div class="admin-product-cell">${p.imageUrl ? '<img src="'+esc(asset(p.imageUrl))+'" alt="">' : '<span class="admin-thumb-placeholder">🧸</span>'}<b>${esc(p.name)}</b></div></td>
                     <td>${esc(p.sku)}</td><td>${esc(p.category)}</td>
                     <td>${price(p.finalPrice ?? p.retailPrice)}</td>
                     <td>${Number(p.totalQuantity||0)} <small>(резерв ${Number(p.reserved||0)})</small></td>
@@ -148,7 +149,7 @@
             $('productPurchasePrice').value = p.purchasePrice;
             $('productDiscount').value = p.discountPercent;
             $('productImageUrl').value = p.imageUrl || '';
-            if (p.imageUrl) { $('productImagePreview').src = p.imageUrl; $('productImagePreview').hidden = false; }
+            if (p.imageUrl) { $('productImagePreview').src = asset(p.imageUrl); $('productImagePreview').hidden = false; }
             $('productAttributes').value = (p.attributes || []).map(x => x.name + ': ' + x.value).join('\n');
             (p.stock || []).forEach(addStockRow);
             openProductEditor();
@@ -168,7 +169,7 @@
         try {
             const result = await uploadFile('/admin/products/image', file);
             $('productImageUrl').value = result.imageUrl;
-            $('productImagePreview').src = result.imageUrl;
+            $('productImagePreview').src = asset(result.imageUrl);
             $('productImagePreview').hidden = false;
             notice('Изображение загружено. Сохраните карточку товара.');
         } catch (error) { notice(error.message, true); }
@@ -387,7 +388,7 @@
             $('usersTable').innerHTML=users.length?users.map(u=>{
                 const roleOptions=roles.map(r=>'<option value="'+r.id+'" '+(r.id===u.roleId?'selected':'')+'>'+esc(r.name)+'</option>').join('');
                 return `<tr>
-                    <td><div class="admin-user-cell">${u.avatarUrl?'<img src="'+esc(u.avatarUrl)+'" alt="">':'<span class="admin-user-placeholder">♙</span>'}<div><b>${esc(u.fullName)}</b><small>#${u.id} · ${esc(date(u.createdAt))}</small></div></div></td>
+                    <td><div class="admin-user-cell">${u.avatarUrl?'<img src="'+esc(asset(u.avatarUrl))+'" alt="">':'<span class="admin-user-placeholder">♙</span>'}<div><b>${esc(u.fullName)}</b><small>#${u.id} · ${esc(date(u.createdAt))}</small></div></div></td>
                     <td>${esc(u.email)}</td><td>${esc(u.address||'—')}</td>
                     <td><select class="table-select" data-user-role="${u.id}">${roleOptions}</select></td>
                     <td>${u.ordersCount||0}</td>
