@@ -86,17 +86,11 @@ function renderHeader() {
     add('Каталог', 'index.html');
 
     if (role === 'client' || role === 'admin' || role === 'manager') {
-        if (role === 'client' || role === 'admin' || role === 'manager') add('Корзина', 'cart.html');
         add('Личный кабинет', 'account.html');
     }
-
-    if (role === 'manager') {
-        add('Заказы', 'manager-orders.html');
-    }
-
-    if (role === 'admin') {
-        add('Админ-панель', 'admin.html');
-    }
+    if (role === 'client' || role === 'admin') add('Корзина', 'cart.html');
+    if (role === 'manager') add('Заказы', 'manager-orders.html');
+    if (role === 'admin') add('Админ-панель', 'admin.html');
 
     if (role === 'guest') {
         add('Войти', 'login.html');
