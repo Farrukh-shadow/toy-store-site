@@ -4,6 +4,7 @@
     const price = value => money(Number(value || 0));
     const make = (tag, cls, value) => { const node = document.createElement(tag); if (cls) node.className = cls; if (value != null) node.textContent = value; return node; };
     let cart = null;
+    let wallet = null;
 
     let profile = null;
     async function loadDeliveryAddress() {
@@ -13,7 +14,7 @@
         $('deliveryAddressNotice').textContent = address
             ? 'Заказ будет оформлен с доставкой по сохранённому адресу.'
             : 'Чтобы оформить заказ, сначала укажите адрес в личном кабинете.';
-        $('createOrder').disabled = !address || !(cart?.items?.length);
+        updateCheckoutState();
         return !!address;
     }
 
@@ -24,7 +25,7 @@
         $('totalQuantity').textContent = cart?.totalQuantity ?? 0;
         $('cartTotal').textContent = price(cart?.total);
         $('clearCart').disabled = items.length === 0;
-        $('createOrder').disabled = items.length === 0 || !String(profile?.address || '').trim();
+        updateCheckoutState();
         if (!items.length) {
             host.appendChild(make('p', 'cart-empty', 'Корзина пока пуста. Вернитесь в каталог и добавьте товары.'));
             return;
@@ -66,6 +67,27 @@
         });
     }
 
+    function updateCheckoutState() {
+        const items = cart?.items || [];
+        const total = Number(cart?.total || 0);
+        const balance = Number(wallet?.balance || 0);
+        const hasAddress = !!String(profile?.address || '').trim();
+        const hasWallet = wallet != null;
+        const enough = hasWallet && balance >= total;
+        $('createOrder').disabled = items.length === 0 || !hasAddress || !hasWallet || !enough;
+        $('walletBalance').textContent = hasWallet ? price(balance) : 'Недоступен';
+        if (!hasWallet) $('walletPaymentNotice').textContent = 'Не удалось загрузить SCP-баланс. Обновите страницу.';
+        else if (items.length === 0) $('walletPaymentNotice').textContent = 'Добавьте товары в корзину, чтобы проверить сумму оплаты.';
+        else if (!hasAddress) $('walletPaymentNotice').textContent = 'Сначала укажите адрес доставки в личном кабинете.';
+        else if (!enough) $('walletPaymentNotice').textContent = 'Не хватает ' + price(total - balance) + '. Пополните карту в личном кабинете.';
+        else $('walletPaymentNotice').textContent = 'Средств достаточно. Оплата спишется с SCP-карты при оформлении.';
+    }
+
+    async function loadWallet() {
+        wallet = await api('/wallet');
+        updateCheckoutState();
+    }
+
     async function loadCart() {
         cart = await api('/cart');
         renderCart();
@@ -88,9 +110,10 @@
             const order = await api('/orders', 'POST', {});
             await loadCart();
             await loadDeliveryAddress();
-            notice('Заказ №' + order.id + ' успешно оформлен на ваш адрес.');
+            await loadWallet();
+            notice('Заказ №' + order.id + ' оплачен с SCP-карты и оформлен на ваш адрес.');
         } catch (error) { notice(error.message, true); }
-        finally { button.disabled = !(cart?.items?.length) || !String(profile?.address || '').trim(); }
+        finally { updateCheckoutState(); }
     });
 
     $('logoutLink').addEventListener('click', event => { event.preventDefault(); logout(); });
@@ -101,9 +124,8 @@
             return;
         }
         try {
-            await loadCart();
-            await loadDeliveryAddress();
-        } catch (error) { notice(error.message, true); }
+            await Promise.all([loadCart(), loadDeliveryAddress(), loadWallet()]);
+        } catch (error) { notice(error.message, true); updateCheckoutState(); }
     }
     init();
 })();
