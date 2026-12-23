@@ -494,3 +494,6 @@ server/appsettings.Development.json
 
 # Local secrets and developer-only connection settings
 /server/appsettings.Development.json
+
+# Product images uploaded from admin panel; keep runtime uploads out of Git
+/server/wwwroot/images/products/uploads/
