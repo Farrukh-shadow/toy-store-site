@@ -113,9 +113,9 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
             order.DeliveryLatitude = null;
             order.DeliveryLongitude = null;
         }
-        else
+        else if (d.DeliveryAddress != null)
         {
-            var address = d.DeliveryAddress?.Trim();
+            var address = d.DeliveryAddress.Trim();
             if (string.IsNullOrWhiteSpace(address) || address.Length > 300)
                 return BadRequest(new { error = "Укажите адрес доставки (до 300 символов)" });
             if ((d.DeliveryLatitude.HasValue && !d.DeliveryLongitude.HasValue) ||
