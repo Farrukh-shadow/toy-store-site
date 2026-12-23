@@ -160,7 +160,7 @@
             const host = location.port === '5238' ? '' : 'https://matriarch-oversweet-climate.ngrok-free.dev';
             const response = await fetch(host + '/api/account/avatar', {
                 method: 'POST',
-                headers: { Authorization: 'Bearer ' + localStorage.getItem('token') },
+                headers: { Authorization: 'Bearer ' + localStorage.getItem('token'), 'ngrok-skip-browser-warning': '1' },
                 body: form
             });
             const result = await response.json().catch(() => null);
