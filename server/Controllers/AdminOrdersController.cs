@@ -234,7 +234,11 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
                 - (await db.WalletTransactions
                     .Where(t => t.OrderId == order.Id && t.Type == "refund")
                     .SumAsync(t => (decimal?)t.Amount) ?? 0m);
-            var updatedTotal = order.OrderItems.Sum(i => i.Price * i.Quantity);
+            var updatedTotal = d.Items.Sum(line =>
+            {
+                var product = products.First(p => p.Id == line.ProductId);
+                return Pricing.FinalPrice(product.RetailPrice, product.DiscountPercent) * line.Quantity;
+            });
             var difference = updatedTotal - paidTotal;
 
             if (paidTotal > 0m && difference != 0m)
