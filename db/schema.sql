@@ -122,10 +122,19 @@ CREATE TABLE IF NOT EXISTS order_statuses (
 CREATE TABLE IF NOT EXISTS orders (
     id              SERIAL PRIMARY KEY,
     user_id         INT NOT NULL REFERENCES users (id),
-    pickup_point_id INT NOT NULL REFERENCES pickup_points (id),
+    pickup_point_id INT REFERENCES pickup_points (id),
     status_id       INT NOT NULL REFERENCES order_statuses (id),
-    created_at      TIMESTAMP DEFAULT now()
+    created_at      TIMESTAMP DEFAULT now(),
+    delivery_address VARCHAR(300),
+    delivery_latitude NUMERIC(10, 7),
+    delivery_longitude NUMERIC(10, 7)
 );
+
+-- Existing databases: keep pickup delivery optional and store home-delivery snapshot.
+ALTER TABLE orders ALTER COLUMN pickup_point_id DROP NOT NULL;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address VARCHAR(300);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_latitude NUMERIC(10, 7);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_longitude NUMERIC(10, 7);
 
 CREATE TABLE IF NOT EXISTS order_items (
     order_id   INT REFERENCES orders (id) ON DELETE CASCADE,
