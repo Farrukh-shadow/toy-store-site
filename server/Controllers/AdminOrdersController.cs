@@ -12,8 +12,8 @@ namespace ToyStore.Api.Controllers;
 public class AdminOrdersController(ToyStoreContext db) : ControllerBase
 {
     public record OrderLineDto(int ProductId, int Quantity);
-    public record CreateOrderForUserDto(int UserId, int PickupPointId, List<OrderLineDto>? Items);
-    public record UpdateOrderDto(int PickupPointId);
+    public record CreateOrderForUserDto(int UserId, int? PickupPointId, List<OrderLineDto>? Items);
+    public record UpdateOrderDto(int? PickupPointId, string? DeliveryAddress = null, decimal? DeliveryLatitude = null, decimal? DeliveryLongitude = null);
 
     // Создаёт заказ от имени пользователя (резервирует товар на складах). Ответ: { "id": ... }
     [HttpPost]
@@ -26,10 +26,20 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
         var ids = d.Items.Select(i => i.ProductId).ToList();
         if (ids.Distinct().Count() != ids.Count)
             return BadRequest(new { error = "Один товар указан несколько раз" });
-        if (!await db.Users.AnyAsync(u => u.Id == d.UserId))
+        var user = await db.Users.FindAsync(d.UserId);
+        if (user == null)
             return BadRequest(new { error = "Пользователь не найден" });
-        if (!await db.PickupPoints.AnyAsync(p => p.Id == d.PickupPointId))
-            return BadRequest(new { error = "Пункт выдачи не найден" });
+        PickupPoint? pickupPoint = null;
+        if (d.PickupPointId.HasValue)
+        {
+            pickupPoint = await db.PickupPoints.FindAsync(d.PickupPointId.Value);
+            if (pickupPoint == null)
+                return BadRequest(new { error = "Пункт выдачи не найден" });
+        }
+        else if (string.IsNullOrWhiteSpace(user.Address))
+        {
+            return BadRequest(new { error = "У выбранного пользователя не сохранён адрес доставки" });
+        }
 
         var products = await db.Products.Include(p => p.Stocks).Where(p => ids.Contains(p.Id)).ToListAsync();
         if (products.Count != ids.Count)
@@ -53,7 +63,10 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
         var order = new Order
         {
             UserId = d.UserId,
-            PickupPointId = d.PickupPointId,
+            PickupPointId = pickupPoint?.Id,
+            DeliveryAddress = pickupPoint == null ? user.Address : null,
+            DeliveryLatitude = pickupPoint == null ? user.AddressLatitude : null,
+            DeliveryLongitude = pickupPoint == null ? user.AddressLongitude : null,
             StatusId = status.Id,
             CreatedAt = DateTime.Now
         };
@@ -89,11 +102,35 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
     {
         var order = await db.Orders.FindAsync(id);
         if (order == null) return NotFound(new { error = "Заказ не найден" });
-        if (!await db.PickupPoints.AnyAsync(p => p.Id == d.PickupPointId))
-            return BadRequest(new { error = "Пункт выдачи не найден" });
-        order.PickupPointId = d.PickupPointId;
+
+        if (d.PickupPointId.HasValue)
+        {
+            if (!await db.PickupPoints.AnyAsync(p => p.Id == d.PickupPointId.Value))
+                return BadRequest(new { error = "Пункт выдачи не найден" });
+            order.PickupPointId = d.PickupPointId.Value;
+            order.DeliveryAddress = null;
+            order.DeliveryLatitude = null;
+            order.DeliveryLongitude = null;
+        }
+        else
+        {
+            var address = d.DeliveryAddress?.Trim();
+            if (string.IsNullOrWhiteSpace(address) || address.Length > 300)
+                return BadRequest(new { error = "Укажите адрес доставки (до 300 символов)" });
+            if ((d.DeliveryLatitude.HasValue && !d.DeliveryLongitude.HasValue) ||
+                (!d.DeliveryLatitude.HasValue && d.DeliveryLongitude.HasValue) ||
+                (d.DeliveryLatitude is < -90 or > 90) ||
+                (d.DeliveryLongitude is < -180 or > 180))
+                return BadRequest(new { error = "Некорректные координаты адреса" });
+
+            order.PickupPointId = null;
+            order.DeliveryAddress = address;
+            order.DeliveryLatitude = d.DeliveryLatitude;
+            order.DeliveryLongitude = d.DeliveryLongitude;
+        }
+
         await db.SaveChangesAsync();
-        return Ok(new { id = order.Id, pickupPointId = order.PickupPointId });
+        return Ok(new { id = order.Id, pickupPointId = order.PickupPointId, deliveryAddress = order.DeliveryAddress });
     }
 
     // Удаляет заказ. Если он не отменён и не выдан, резерв возвращается на склады.
