@@ -20,7 +20,7 @@
 
     function requireClient() {
         if (!localStorage.getItem('token')) { location.href = 'login.html?mode=login'; return false; }
-        if (!['client','manager','admin'].includes(getRole())) { location.href = 'login.html?mode=login'; return false; }
+        if (!['client','admin'].includes(getRole())) { location.href = getRole() === 'manager' ? 'manager-orders.html' : 'login.html?mode=login'; return false; }
         return true;
     }
     function renderAvatar(url, fullName) {
