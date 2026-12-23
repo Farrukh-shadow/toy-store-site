@@ -9,7 +9,7 @@ using ToyStore.Api.Models;
 namespace ToyStore.Api.Controllers;
 
 [ApiController, Route("api/admin"), Authorize(Roles = "admin")]
-public class AdminController(ToyStoreContext db) : ControllerBase
+public class AdminController(ToyStoreContext db, IWebHostEnvironment env) : ControllerBase
 {
     public record RoleDto(string Name);
     public record AssignRoleDto(int? RoleId, string? Role);
@@ -171,8 +171,6 @@ public class AdminController(ToyStoreContext db) : ControllerBase
 
         if (user.Id == User.GetUserId() && role.Name != "admin")
             return BadRequest(new { error = "Нельзя понизить роль собственного аккаунта" });
-        if (user.RoleId == role.Id && user.RoleId != d.RoleId)
-            return BadRequest(new { error = "Недопустимое изменение роли" });
         if (user.RoleId != role.Id)
         {
             var currentRole = await db.Roles.Where(r => r.Id == user.RoleId).Select(r => r.Name).FirstOrDefaultAsync();
@@ -254,8 +252,8 @@ public class AdminController(ToyStoreContext db) : ControllerBase
 
         if (!string.IsNullOrWhiteSpace(avatarUrl) && avatarUrl.StartsWith("/uploads/avatars/", StringComparison.Ordinal))
         {
-            var webRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
-            var filePath = Path.Combine(webRoot, avatarUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+            var filePath = Path.Combine(webRoot, "uploads", "avatars", Path.GetFileName(avatarUrl));
             try { if (System.IO.File.Exists(filePath)) System.IO.File.Delete(filePath); }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
