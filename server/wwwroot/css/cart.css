@@ -4,3 +4,8 @@
 .delivery-address-box p{margin:0;color:var(--text);font-size:14px;line-height:1.5}
 .delivery-address-box a{font-size:12px;color:var(--accent);font-weight:700}
 .delivery-address-notice{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.45}
+
+.wallet-cart-box{margin:18px 0 6px;padding:13px;border:1px solid #ead3d4;border-radius:6px;background:#fffafa;display:grid;gap:7px}
+.wallet-cart-head{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}.wallet-cart-head b{font-size:16px;white-space:nowrap}
+.wallet-payment-notice{margin:0;color:var(--muted);font-size:11px;line-height:1.45}
+.wallet-cart-box a{color:var(--accent);font-size:12px;font-weight:750}
