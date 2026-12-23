@@ -128,13 +128,27 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
 
         var oldUrl = user.AvatarUrl;
         user.AvatarUrl = "/uploads/avatars/" + fileName;
-        await db.SaveChangesAsync();
+        try
+        {
+            await db.SaveChangesAsync();
+        }
+        catch
+        {
+            if (System.IO.File.Exists(fullPath))
+                System.IO.File.Delete(fullPath);
+            throw;
+        }
 
         if (!string.IsNullOrWhiteSpace(oldUrl) && oldUrl.StartsWith("/uploads/avatars/", StringComparison.Ordinal))
         {
             var oldPath = Path.Combine(webRoot, oldUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-            if (System.IO.File.Exists(oldPath) && !string.Equals(oldPath, fullPath, StringComparison.Ordinal))
-                System.IO.File.Delete(oldPath);
+            try
+            {
+                if (System.IO.File.Exists(oldPath) && !string.Equals(oldPath, fullPath, StringComparison.Ordinal))
+                    System.IO.File.Delete(oldPath);
+            }
+            catch (IOException) { /* The new avatar is already saved; an old orphan can be cleaned later. */ }
+            catch (UnauthorizedAccessException) { /* Keep the successful profile update successful. */ }
         }
 
         return Ok(new { avatarUrl = user.AvatarUrl });
