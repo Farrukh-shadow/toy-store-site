@@ -158,6 +158,51 @@
         $('reviewsCount').textContent = reviews.length;
         $('reviewsList').innerHTML = reviews.length ? reviews.map(r => '<article class="review-card"><div class="review-top"><div><h3>' + esc(r.productName || ('Товар #' + r.productId)) + '</h3><p>' + esc(date(r.createdAt)) + '</p></div><b>' + '★'.repeat(Math.max(0,Math.min(5,r.rating))) + '</b></div><p>' + esc(r.text || 'Без комментария') + '</p><div class="review-actions"><button class="secondary-button" data-review-edit="' + r.id + '">Изменить</button> <button class="remove-button" data-review-delete="' + r.id + '">Удалить</button></div></article>').join('') : empty('Вы ещё не оставляли отзывы.');
     }
+    let lastAddressSearchAt = 0;
+    $('findAddressOnMap').addEventListener('click', async () => {
+        const query = $('address').value.trim();
+        if (!query) {
+            showMapStatus('Сначала введите адрес в поле выше.', true);
+            return;
+        }
+        const now = Date.now();
+        if (now - lastAddressSearchAt < 1100) {
+            showMapStatus('Подождите секунду перед следующим поиском адреса.', true);
+            return;
+        }
+        lastAddressSearchAt = now;
+        showMapStatus('Ищем адрес…');
+        try {
+            const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' +
+                encodeURIComponent(query);
+            const response = await fetch(url, { headers: { 'Accept-Language': 'ru' } });
+            if (!response.ok) throw new Error('Сервис поиска адресов временно недоступен (' + response.status + ')');
+            const matches = await response.json();
+            const match = Array.isArray(matches) ? matches[0] : null;
+            if (!match) {
+                showMapStatus('Адрес не найден. Уточните улицу, дом и город или выберите точку на карте.', true);
+                return;
+            }
+            const lat = Number(Number(match.lat).toFixed(7));
+            const lng = Number(Number(match.lon).toFixed(7));
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                showMapStatus('Сервис вернул некорректные координаты. Выберите точку на карте вручную.', true);
+                return;
+            }
+            $('addressLatitude').value = String(lat);
+            $('addressLongitude').value = String(lng);
+            if (addressMap && window.L) {
+                addressMap.setView([lat, lng], 16);
+                if (addressMarker) addressMarker.setLatLng([lat, lng]);
+                else addressMarker = L.marker([lat, lng]).addTo(addressMap);
+            }
+            if (match.display_name) $('address').value = match.display_name.slice(0, 300);
+            showMapStatus('Адрес найден и отмечен: ' + lat + ', ' + lng + '. Нажмите «Сохранить изменения», чтобы записать его в профиль. Поиск: Nominatim / OpenStreetMap.');
+        } catch (error) {
+            showMapStatus(error.message + '. Можно выбрать точку вручную или сохранить адрес текстом.', true);
+        }
+    });
+
     $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const result = await api('/account/profile','PUT',{fullName:$('fullName').value.trim(),address:$('address').value.trim(),addressLatitude:$('addressLatitude').value===''?null:Number($('addressLatitude').value),addressLongitude:$('addressLongitude').value===''?null:Number($('addressLongitude').value)}); localStorage.setItem('fullName',result.fullName); renderAvatar(result.avatarUrl, result.fullName); notice('Данные профиля сохранены.'); } catch(err) { notice(err.message,true); } });
     $('avatarForm').addEventListener('submit', async e => {
         e.preventDefault();
