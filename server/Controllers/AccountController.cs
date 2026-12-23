@@ -7,7 +7,7 @@ using ToyStore.Api.Models;
 
 namespace ToyStore.Api.Controllers;
 
-[ApiController, Route("api/account"), Authorize]
+[ApiController, Route("api/account"), Authorize(Roles = "client,admin")]
 public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : ControllerBase
 {
     public record UpdateProfileDto(string FullName, string? Address = null, decimal? AddressLatitude = null, decimal? AddressLongitude = null);
