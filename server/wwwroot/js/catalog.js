@@ -43,6 +43,7 @@ function updateHeader() {
 
     const account = $('accountLink');
     const cart = $('cartLink');
+    const managerCart = $('managerCartLink');
 
     if (role === 'guest') {
         account.textContent = '♙ Войти';
@@ -56,6 +57,8 @@ function updateHeader() {
 
         account.href = 'account.html';
     }
+
+    if (managerCart) managerCart.hidden = role !== 'manager';
 
     if (role === 'manager') {
         cart.textContent = 'Заказы';
