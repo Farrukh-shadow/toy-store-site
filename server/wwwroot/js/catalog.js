@@ -59,7 +59,7 @@ function updateHeader() {
 
     if (role === 'manager') {
         cart.textContent = 'Заказы';
-        cart.href = 'admin.html';
+        cart.href = 'manager-orders.html';
     }
 
     if (role === 'admin') {
@@ -256,6 +256,37 @@ function createProductCard(product) {
     );
 
     card.appendChild(details);
+
+    const addButton = makeElement('button', 'add-to-cart-button',
+        product.available > 0 ? 'Добавить в корзину' : 'Нет в наличии');
+    addButton.type = 'button';
+    addButton.disabled = !(Number(product.available) > 0);
+    addButton.addEventListener('click', async event => {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!localStorage.getItem('token')) {
+            location.href = 'login.html?mode=login';
+            return;
+        }
+        addButton.disabled = true;
+        const oldText = addButton.textContent;
+        addButton.textContent = 'Добавляем…';
+        try {
+            await api('/cart/items', 'POST', { productId: Number(product.id), quantity: 1 });
+            addButton.textContent = 'Добавлено ✓';
+            addButton.classList.add('added');
+            setTimeout(() => {
+                addButton.textContent = oldText;
+                addButton.classList.remove('added');
+                addButton.disabled = false;
+            }, 1600);
+        } catch (error) {
+            addButton.textContent = oldText;
+            addButton.disabled = false;
+            alert(error.message || 'Не удалось добавить товар в корзину');
+        }
+    });
+    details.appendChild(addButton);
 
     return card;
 }
