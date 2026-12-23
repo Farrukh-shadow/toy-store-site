@@ -1,3 +1,5 @@
+using System.Net.Mail;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,6 +13,8 @@ public class AdminController(ToyStoreContext db) : ControllerBase
 {
     public record RoleDto(string Name);
     public record AssignRoleDto(int? RoleId, string? Role);
+    public record CreateUserDto(string Email, string FullName, string Password, int RoleId);
+    public record UpdateUserDto(string Email, string FullName, int RoleId, string? Address);
 
     private static readonly string[] SystemRoles = { "client", "manager", "admin" };
 
@@ -103,6 +107,7 @@ public class AdminController(ToyStoreContext db) : ControllerBase
                 u.Id,
                 u.Email,
                 u.FullName,
+                u.AvatarUrl,
                 u.RoleId,
                 Role = u.Role.Name,
                 u.CreatedAt,
@@ -112,6 +117,77 @@ public class AdminController(ToyStoreContext db) : ControllerBase
             .ToListAsync();
 
         return Ok(new { total, page, pageSize, items });
+    }
+
+    [HttpPost("users")]
+    public async Task<IActionResult> CreateUser(CreateUserDto d)
+    {
+        var email = (d.Email ?? "").Trim().ToLowerInvariant();
+        var fullName = (d.FullName ?? "").Trim();
+        if (!MailAddress.TryCreate(email, out _) || email.Length > 120)
+            return BadRequest(new { error = "Укажите корректный email (до 120 символов)" });
+        if (fullName.Length < 2 || fullName.Length > 120)
+            return BadRequest(new { error = "Имя должно быть от 2 до 120 символов" });
+        if (string.IsNullOrWhiteSpace(d.Password) || d.Password.Length < 6 || Encoding.UTF8.GetByteCount(d.Password) > 72)
+            return BadRequest(new { error = "Пароль должен быть не короче 6 символов и не длиннее 72 байт" });
+        if (await db.Users.AnyAsync(u => u.Email == email))
+            return Conflict(new { error = "Пользователь с таким email уже существует" });
+        var role = await db.Roles.FindAsync(d.RoleId);
+        if (role == null)
+            return BadRequest(new { error = "Указанная роль не найдена" });
+
+        var user = new User
+        {
+            Email = email,
+            FullName = fullName,
+            PasswordHash = BCrypt.Net.BCrypt.HashPassword(d.Password),
+            RoleId = role.Id
+        };
+        db.Users.Add(user);
+        await db.SaveChangesAsync();
+        return Created($"/api/admin/users/{user.Id}", new { user.Id, user.Email, user.FullName, user.RoleId, Role = role.Name });
+    }
+
+    [HttpPut("users/{id:int}")]
+    public async Task<IActionResult> UpdateUser(int id, UpdateUserDto d)
+    {
+        var email = (d.Email ?? "").Trim().ToLowerInvariant();
+        var fullName = (d.FullName ?? "").Trim();
+        var address = d.Address?.Trim();
+        if (!MailAddress.TryCreate(email, out _) || email.Length > 120)
+            return BadRequest(new { error = "Укажите корректный email (до 120 символов)" });
+        if (fullName.Length < 2 || fullName.Length > 120)
+            return BadRequest(new { error = "Имя должно быть от 2 до 120 символов" });
+        if (address is { Length: > 300 })
+            return BadRequest(new { error = "Адрес не должен превышать 300 символов" });
+        if (await db.Users.AnyAsync(u => u.Id != id && u.Email == email))
+            return Conflict(new { error = "Пользователь с таким email уже существует" });
+        var user = await db.Users.FindAsync(id);
+        if (user == null)
+            return NotFound(new { error = "Пользователь не найден" });
+        var role = await db.Roles.FindAsync(d.RoleId);
+        if (role == null)
+            return BadRequest(new { error = "Указанная роль не найдена" });
+
+        if (user.Id == User.GetUserId() && role.Name != "admin")
+            return BadRequest(new { error = "Нельзя понизить роль собственного аккаунта" });
+        if (user.RoleId == role.Id && user.RoleId != d.RoleId)
+            return BadRequest(new { error = "Недопустимое изменение роли" });
+        if (user.RoleId != role.Id)
+        {
+            var currentRole = await db.Roles.Where(r => r.Id == user.RoleId).Select(r => r.Name).FirstOrDefaultAsync();
+            if (string.Equals(currentRole, "admin", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(role.Name, "admin", StringComparison.OrdinalIgnoreCase) &&
+                await db.Users.CountAsync(u => u.RoleId == user.RoleId) <= 1)
+                return Conflict(new { error = "Нельзя понизить последнего администратора" });
+        }
+
+        user.Email = email;
+        user.FullName = fullName;
+        user.RoleId = role.Id;
+        user.Address = string.IsNullOrWhiteSpace(address) ? null : address;
+        await db.SaveChangesAsync();
+        return Ok(new { user.Id, user.Email, user.FullName, user.RoleId, Role = role.Name, user.AvatarUrl, user.Address });
     }
 
     [HttpGet("users/{id:int}")]
@@ -124,6 +200,10 @@ public class AdminController(ToyStoreContext db) : ControllerBase
                 u.Id,
                 u.Email,
                 u.FullName,
+                u.AvatarUrl,
+                u.Address,
+                u.AddressLatitude,
+                u.AddressLongitude,
                 u.RoleId,
                 Role = u.Role.Name,
                 u.CreatedAt,
@@ -135,6 +215,52 @@ public class AdminController(ToyStoreContext db) : ControllerBase
             .FirstOrDefaultAsync();
 
         return user == null ? NotFound(new { error = "Пользователь не найден" }) : Ok(user);
+    }
+
+    [HttpDelete("users/{id:int}")]
+    public async Task<IActionResult> DeleteUser(int id)
+    {
+        if (id == User.GetUserId())
+            return BadRequest(new { error = "Нельзя удалить собственный аккаунт" });
+
+        var user = await db.Users.Include(u => u.Products).FirstOrDefaultAsync(u => u.Id == id);
+        if (user == null)
+            return NotFound(new { error = "Пользователь не найден" });
+
+        var roleName = await db.Roles.Where(r => r.Id == user.RoleId).Select(r => r.Name).FirstOrDefaultAsync();
+        if (string.Equals(roleName, "admin", StringComparison.OrdinalIgnoreCase) &&
+            await db.Users.CountAsync(u => u.RoleId == user.RoleId) <= 1)
+            return Conflict(new { error = "Нельзя удалить последнего администратора" });
+
+        var orders = await db.Orders.Include(o => o.OrderItems).Include(o => o.Status)
+            .Where(o => o.UserId == id).ToListAsync();
+        var reviews = await db.Reviews.Where(r => r.UserId == id).ToListAsync();
+        var cartItems = await db.CartItems.Where(c => c.UserId == id).ToListAsync();
+        var avatarUrl = user.AvatarUrl;
+
+        await using var tx = await db.Database.BeginTransactionAsync();
+        foreach (var order in orders)
+        {
+            if (!OrderStatusNames.IsCancelled(order.Status.Name) && !OrderStatusNames.IsDelivered(order.Status.Name))
+                await StockOperations.ReleaseReservedAsync(db, order.OrderItems);
+        }
+        db.Orders.RemoveRange(orders);
+        db.Reviews.RemoveRange(reviews);
+        db.CartItems.RemoveRange(cartItems);
+        user.Products.Clear();
+        db.Users.Remove(user);
+        await db.SaveChangesAsync();
+        await tx.CommitAsync();
+
+        if (!string.IsNullOrWhiteSpace(avatarUrl) && avatarUrl.StartsWith("/uploads/avatars/", StringComparison.Ordinal))
+        {
+            var webRoot = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var filePath = Path.Combine(webRoot, avatarUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            try { if (System.IO.File.Exists(filePath)) System.IO.File.Delete(filePath); }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        return NoContent();
     }
 
     [HttpPut("users/{id:int}/role")]
