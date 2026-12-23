@@ -310,7 +310,7 @@ function updateProductHeader() {
         account.href = 'account.html';
         if (role === 'manager') {
             cart.textContent = 'Заказы';
-            cart.href = 'admin.html';
+            cart.href = 'manager-orders.html';
         } else if (role === 'admin') {
             cart.textContent = 'Админ-панель';
             cart.href = 'admin.html';
