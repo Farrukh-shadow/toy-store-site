@@ -49,6 +49,8 @@
         categories = c; brands = b; ageGroups = a; warehouses = w;
         pickupPoints = p; roles = r; statuses = st; users = u.items || [];
         fillSelect($('productCategory'), categories, 'Выберите категорию');
+        fillSelect($('productCategoryFilter'), categories, 'Все категории');
+        fillSelect($('productBrandFilter'), brands, 'Все бренды');
         fillSelect($('productBrand'), brands, 'Выберите бренд');
         fillSelect($('productAgeGroup'), ageGroups, 'Не указана');
         fillSelect($('orderPickupPoint'), pickupPoints, 'Домашний адрес пользователя');
@@ -79,6 +81,8 @@
         const params = new URLSearchParams({page:String(productPage), pageSize:'100', sort:$('productSort').value});
         const query = $('productSearch').value.trim();
         if (query) params.set('search', query);
+        if ($('productCategoryFilter').value) params.set('categoryId', $('productCategoryFilter').value);
+        if ($('productBrandFilter').value) params.set('brandId', $('productBrandFilter').value);
         try {
             const result = await api('/admin/products?' + params);
             $('productsCount').textContent = result.total;
@@ -202,6 +206,7 @@
     });
 
     $('productFilters').addEventListener('submit', event => { event.preventDefault(); productPage = 1; loadProducts(); });
+    ['productCategoryFilter','productBrandFilter','productSort'].forEach(id => $(id).addEventListener('change', () => { productPage = 1; loadProducts(); }));
     $('productsTable').addEventListener('click', async event => {
         const edit = event.target.closest('[data-edit-product]');
         const del = event.target.closest('[data-delete-product]');
