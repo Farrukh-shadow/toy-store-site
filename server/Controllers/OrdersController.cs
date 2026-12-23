@@ -306,15 +306,14 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
     // Возвращает деньги на SCP-баланс при отмене оплаченного заказа.
     private async Task RefundWalletPaymentAsync(Order order)
     {
-        var payment = await db.WalletTransactions
-            .FirstOrDefaultAsync(t => t.OrderId == order.Id && t.Type == "purchase");
-        if (payment == null)
-            return; // Заказы, созданные вручную в админ-панели, могли не оплачиваться кошельком.
-
-        var alreadyRefunded = await db.WalletTransactions
-            .AnyAsync(t => t.OrderId == order.Id && t.Type == "refund");
-        if (alreadyRefunded)
-            return;
+        var paidAmount = (await db.WalletTransactions
+            .Where(t => t.OrderId == order.Id && t.Type == "purchase")
+            .SumAsync(t => (decimal?)t.Amount) ?? 0m)
+            - (await db.WalletTransactions
+                .Where(t => t.OrderId == order.Id && t.Type == "refund")
+                .SumAsync(t => (decimal?)t.Amount) ?? 0m);
+        if (paidAmount <= 0m)
+            return; // Администратор мог создать неоплаченный вручную заказ.
 
         var user = await db.Users
             .FromSqlInterpolated($"SELECT * FROM users WHERE id = {order.UserId} FOR UPDATE")
@@ -322,13 +321,13 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
         if (user == null)
             throw new InvalidOperationException("Не найден владелец оплаченного заказа.");
 
-        user.WalletBalance += payment.Amount;
+        user.WalletBalance += paidAmount;
         db.WalletTransactions.Add(new WalletTransaction
         {
             UserId = order.UserId,
             OrderId = order.Id,
             Type = "refund",
-            Amount = payment.Amount,
+            Amount = paidAmount,
             Provider = "SCP Wallet",
             Description = $"Возврат за отмену заказа №{order.Id}",
             CreatedAt = DateTime.Now
