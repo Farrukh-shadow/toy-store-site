@@ -77,8 +77,9 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
     }
 
     [HttpPost("avatar")]
-    [RequestSizeLimit(3 * 1024 * 1024)]
-    public async Task<IActionResult> UploadAvatar(IFormFile? file)
+    [RequestSizeLimit(4 * 1024 * 1024)]
+    [RequestFormLimits(MultipartBodyLengthLimit = 4 * 1024 * 1024)]
+    public async Task<IActionResult> UploadAvatar([FromForm] IFormFile? file)
     {
         if (file == null || file.Length == 0)
             return BadRequest(new { error = "Выберите изображение" });
@@ -94,6 +95,24 @@ public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : Co
         };
         if (extension == null)
             return BadRequest(new { error = "Поддерживаются только JPG, PNG и WebP" });
+
+        // Check the actual file signature too; Content-Type is supplied by the browser.
+        var signature = new byte[12];
+        int bytesRead;
+        await using (var input = file.OpenReadStream())
+            bytesRead = await input.ReadAsync(signature.AsMemory(0, signature.Length));
+
+        var validSignature = extension switch
+        {
+            ".jpg" => bytesRead >= 3 && signature[0] == 0xFF && signature[1] == 0xD8 && signature[2] == 0xFF,
+            ".png" => bytesRead >= 8 && signature.Take(8).SequenceEqual(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }),
+            ".webp" => bytesRead >= 12 &&
+                       System.Text.Encoding.ASCII.GetString(signature, 0, 4) == "RIFF" &&
+                       System.Text.Encoding.ASCII.GetString(signature, 8, 4) == "WEBP",
+            _ => false
+        };
+        if (!validSignature)
+            return BadRequest(new { error = "Файл не является корректным изображением выбранного формата" });
 
         var user = await db.Users.FindAsync(User.GetUserId());
         if (user == null)
