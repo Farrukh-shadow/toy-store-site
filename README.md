@@ -205,7 +205,7 @@ https://АДРЕС-NGROK/api/categories
 
 ```powershell
 psql -U postgres -d toystore -f server/Database/2026-12-23-profile-avatar-address.sql
-psql -U postgres -d toystore -f server/Database/2026-12-24-home-delivery-orders.sql
+psql -U postgres -d toystore -f server/Database/2026-12-23-home-delivery-orders.sql
 ```
 
 Первый файл добавляет в `users` аватар, адрес и координаты. Второй разрешает домашнюю доставку в заказах и добавляет снимок адреса/координат в `orders`. Скрипты можно запускать повторно; они не удаляют пользовательские записи.
