@@ -7,7 +7,7 @@ using ToyStore.Api.Models;
 namespace ToyStore.Api.Controllers;
 
 // Личный кабинет: покупки (товары из выданных заказов)
-[ApiController, Route("api/account/purchases"), Authorize]
+[ApiController, Route("api/account/purchases"), Authorize(Roles = "client,admin")]
 public class PurchasesController(ToyStoreContext db) : ControllerBase
 {
     [HttpGet]
