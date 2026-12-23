@@ -9,7 +9,7 @@ namespace ToyStore.Api.Controllers;
 [ApiController, Route("api/orders"), Authorize]
 public class OrdersController(ToyStoreContext db) : ControllerBase
 {
-    public record CreateOrderDto(int PickupPointId);
+    public record CreateOrderDto(int? PickupPointId = null);
     public record UpdateOrderStatusDto(int? StatusId, string? Status);
 
     public record OrderItemDto(
@@ -31,7 +31,10 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
         int Id,
         DateTime? CreatedAt,
         OrderStatusDto Status,
-        PickupPointDto PickupPoint,
+        PickupPointDto? PickupPoint,
+        string? DeliveryAddress,
+        decimal? DeliveryLatitude,
+        decimal? DeliveryLongitude,
         List<OrderItemDto> Items,
         int TotalQuantity,
         decimal Total,
@@ -43,14 +46,25 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
     public async Task<IActionResult> Statuses() =>
         Ok(await db.OrderStatuses.OrderBy(s => s.Id).Select(s => new { s.Id, s.Name }).ToListAsync());
 
-    [HttpPost]
+    [Authorize(Roles = "client,admin"), HttpPost]
     public async Task<IActionResult> Create(CreateOrderDto d)
     {
         var userId = User.GetUserId();
+        var user = await db.Users.FindAsync(userId);
+        if (user == null)
+            return NotFound(new { error = "Пользователь не найден" });
 
-        var pickupPoint = await db.PickupPoints.FindAsync(d.PickupPointId);
-        if (pickupPoint == null)
-            return BadRequest(new { error = "Пункт выдачи не найден" });
+        PickupPoint? pickupPoint = null;
+        if (d.PickupPointId.HasValue)
+        {
+            pickupPoint = await db.PickupPoints.FindAsync(d.PickupPointId.Value);
+            if (pickupPoint == null)
+                return BadRequest(new { error = "Пункт выдачи не найден" });
+        }
+        else if (string.IsNullOrWhiteSpace(user.Address))
+        {
+            return BadRequest(new { error = "Сначала укажите адрес доставки в личном кабинете" });
+        }
 
         var cart = await db.CartItems
             .Where(c => c.UserId == userId)
@@ -91,7 +105,10 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
         var order = new Order
         {
             UserId = userId,
-            PickupPointId = d.PickupPointId,
+            PickupPointId = pickupPoint?.Id,
+            DeliveryAddress = pickupPoint == null ? user.Address : null,
+            DeliveryLatitude = pickupPoint == null ? user.AddressLatitude : null,
+            DeliveryLongitude = pickupPoint == null ? user.AddressLongitude : null,
             StatusId = initialStatus.Id,
             CreatedAt = DateTime.Now
         };
@@ -168,7 +185,7 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
         return dto == null ? NotFound(new { error = "Заказ не найден" }) : Ok(dto);
     }
 
-    [HttpPost("{id:int}/cancel")]
+    [Authorize(Roles = "client,admin"), HttpPost("{id:int}/cancel")]
     public async Task<IActionResult> Cancel(int id)
     {
         var order = await db.Orders
@@ -281,7 +298,10 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
             o.CreatedAt,
             Status = new { o.Status.Id, o.Status.Name },
             Customer = new { o.User.Id, o.User.FullName, o.User.Email },
-            PickupPoint = new { o.PickupPoint.Id, o.PickupPoint.Name, o.PickupPoint.Address, o.PickupPoint.Phone },
+            PickupPoint = o.PickupPoint == null ? null : new { o.PickupPoint.Id, o.PickupPoint.Name, o.PickupPoint.Address, o.PickupPoint.Phone },
+            o.DeliveryAddress,
+            o.DeliveryLatitude,
+            o.DeliveryLongitude,
             Items = o.OrderItems.Select(i => new
             {
                 i.ProductId,
@@ -301,7 +321,10 @@ public class OrdersController(ToyStoreContext db) : ControllerBase
                 o.Id,
                 o.CreatedAt,
                 new OrderStatusDto(o.Status.Id, o.Status.Name),
-                new PickupPointDto(o.PickupPoint.Id, o.PickupPoint.Name, o.PickupPoint.Address, o.PickupPoint.Phone),
+                o.PickupPoint == null ? null : new PickupPointDto(o.PickupPoint.Id, o.PickupPoint.Name, o.PickupPoint.Address, o.PickupPoint.Phone),
+                o.DeliveryAddress,
+                o.DeliveryLatitude,
+                o.DeliveryLongitude,
                 items,
                 items.Sum(i => i.Quantity),
                 items.Sum(i => i.Sum),
