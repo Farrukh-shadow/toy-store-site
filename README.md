@@ -123,6 +123,19 @@ SCP Toy Store — веб-приложение для продажи игруше
 
 ## 5. Быстрый запуск интерфейса с сервером команды
 
+### Получить последние страницы профиля и менеджера
+
+Из корневой папки репозитория:
+
+```powershell
+git fetch origin
+git switch feature/account-manager-pages
+git pull --ff-only origin feature/account-manager-pages
+```
+
+Если Git сообщает, что предыдущий merge/rebase ещё не завершён, сначала завершите его и проверьте `git status`. Не используйте `git reset --hard` или force-push для обхода конфликтов.
+
+
 Этот способ предназначен для frontend-разработки, когда ASP.NET Core, PostgreSQL и ngrok запущены на компьютере участника, который отвечает за сервер.
 
 ### 5.1. Получить проект
