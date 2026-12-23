@@ -108,6 +108,7 @@ public class AdminController(ToyStoreContext db, IWebHostEnvironment env) : Cont
                 u.Email,
                 u.FullName,
                 u.AvatarUrl,
+                u.Address,
                 u.RoleId,
                 Role = u.Role.Name,
                 u.CreatedAt,
@@ -285,6 +286,15 @@ public class AdminController(ToyStoreContext db, IWebHostEnvironment env) : Cont
 
         if (role == null)
             return BadRequest(new { error = "Укажите существующую роль (roleId или role)" });
+
+        if (user.RoleId != role.Id)
+        {
+            var currentRoleName = await db.Roles.Where(r => r.Id == user.RoleId).Select(r => r.Name).FirstOrDefaultAsync();
+            if (string.Equals(currentRoleName, "admin", StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(role.Name, "admin", StringComparison.OrdinalIgnoreCase) &&
+                await db.Users.CountAsync(u => u.RoleId == user.RoleId) <= 1)
+                return Conflict(new { error = "Нельзя понизить последнего администратора" });
+        }
 
         user.RoleId = role.Id;
         await db.SaveChangesAsync();
