@@ -117,12 +117,16 @@ public partial class ToyStoreContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("created_at");
             entity.Property(e => e.PickupPointId).HasColumnName("pickup_point_id");
+            entity.Property(e => e.DeliveryAddress).HasMaxLength(300).HasColumnName("delivery_address");
+            entity.Property(e => e.DeliveryLatitude).HasPrecision(10, 7).HasColumnName("delivery_latitude");
+            entity.Property(e => e.DeliveryLongitude).HasPrecision(10, 7).HasColumnName("delivery_longitude");
             entity.Property(e => e.StatusId).HasColumnName("status_id");
             entity.Property(e => e.UserId).HasColumnName("user_id");
 
             entity.HasOne(d => d.PickupPoint).WithMany(p => p.Orders)
                 .HasForeignKey(d => d.PickupPointId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("orders_pickup_point_id_fkey");
 
             entity.HasOne(d => d.Status).WithMany(p => p.Orders)
