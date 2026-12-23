@@ -6,6 +6,7 @@
     const date = value => value ? new Date(value).toLocaleString('ru-RU') : 'Дата не указана';
     const empty = text => '<div class="empty-state">' + esc(text) + '</div>';
     let reviews = [];
+    let loadedProfile = null;
 
     function requireClient() {
         if (!localStorage.getItem('token')) { location.href = 'login.html?mode=login'; return false; }
@@ -122,6 +123,7 @@
 
     async function loadProfile() {
         const p = await api('/account/profile');
+        loadedProfile = p;
         $('fullName').value = p.fullName || '';
         $('email').value = p.email || '';
         $('role').value = p.role || getRole();
@@ -213,7 +215,7 @@
         }));
 
         const mapAvailable = await mapPromise;
-        initializeAddressMap({});
+        initializeAddressMap(loadedProfile || {});
         if (!mapAvailable) showMapStatus('Карта не загрузилась с двух источников. Введите адрес вручную; для выбора координат проверьте доступ к CDN и картографическим серверам.', true);
 
         if (failures.length) notice('Не удалось загрузить: ' + failures.join(' · '), true);
