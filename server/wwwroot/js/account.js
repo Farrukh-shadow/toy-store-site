@@ -17,7 +17,8 @@
         node.replaceChildren();
         if (url) {
             const image = document.createElement('img');
-            image.src = url + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+            const apiBase = (typeof API_HOST !== 'undefined' && API_HOST) ? API_HOST : location.origin;
+            image.src = new URL(url, apiBase).href + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
             image.alt = 'Аватар профиля';
             node.appendChild(image);
         } else {
@@ -25,41 +26,90 @@
         }
     }
 
-    let addressMap, addressMarker;
-    function initializeAddressMap(profile) {
+    let addressMap, addressMarker, addressTileLayer;
+
+    async function ensureLeaflet() {
+        if (window.L) return true;
+        const sources = [
+            'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+            'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+        ];
+        for (const src of sources) {
+            const loaded = await new Promise(resolve => {
+                const script = document.createElement('script');
+                script.src = src;
+                script.async = true;
+                script.onload = () => resolve(!!window.L);
+                script.onerror = () => resolve(false);
+                document.head.appendChild(script);
+            });
+            if (loaded) return true;
+        }
+        return false;
+    }
+
+    function showMapStatus(message, error = false) {
+        const status = $('addressMapStatus');
+        if (!status) return;
+        status.textContent = message;
+        status.classList.toggle('error', error);
+    }
+
+    function initializeAddressMap(profile = {}) {
         const host = $('addressMap');
-        if (!host || addressMap || !window.L) {
-            if (host && !window.L) host.textContent = 'Карта не загрузилась. Адрес можно ввести вручную.';
+        if (!host) return;
+        if (!window.L) {
+            host.textContent = 'Не удалось загрузить библиотеку карты. Вы можете указать адрес вручную.';
+            showMapStatus('Карта недоступна. Адрес всё равно можно сохранить вручную.', true);
             return;
         }
+
         const lat = Number(profile.addressLatitude);
         const lng = Number(profile.addressLongitude);
         const hasPoint = Number.isFinite(lat) && Number.isFinite(lng) &&
             profile.addressLatitude != null && profile.addressLongitude != null;
-        addressMap = L.map(host).setView(hasPoint ? [lat, lng] : [55.75, 37.61], hasPoint ? 15 : 4);
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
-        }).addTo(addressMap);
-        if (hasPoint) addressMarker = L.marker([lat, lng]).addTo(addressMap);
-        addressMap.on('click', async event => {
-            const pointLat = Number(event.latlng.lat.toFixed(7));
-            const pointLng = Number(event.latlng.lng.toFixed(7));
-            $('addressLatitude').value = pointLat;
-            $('addressLongitude').value = pointLng;
-            if (addressMarker) addressMarker.setLatLng(event.latlng);
-            else addressMarker = L.marker(event.latlng).addTo(addressMap);
-            try {
-                const response = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=' +
-                    encodeURIComponent(pointLat) + '&lon=' + encodeURIComponent(pointLng));
-                if (!response.ok) throw new Error('Геокодер временно недоступен');
-                const result = await response.json();
-                if (result.display_name) $('address').value = result.display_name.slice(0, 300);
-            } catch (error) {
-                notice('Точка выбрана. Введите адрес вручную, если он не определился.', true);
-            }
-        });
-        setTimeout(() => addressMap.invalidateSize(), 100);
+
+        if (!addressMap) {
+            host.replaceChildren();
+            addressMap = L.map(host, { scrollWheelZoom: true })
+                .setView(hasPoint ? [lat, lng] : [55.751244, 37.618423], hasPoint ? 15 : 4);
+
+            addressTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
+            });
+            let hasShownTileError = false;
+            addressTileLayer.on('tileerror', () => {
+                if (!hasShownTileError) {
+                    hasShownTileError = true;
+                    showMapStatus('Не удалось загрузить часть картографических изображений. Проверьте подключение к интернету.', true);
+                }
+            });
+            addressTileLayer.on('tileload', () => {
+                showMapStatus('Карта загружена. Нажмите на нужное место, чтобы сохранить координаты.');
+            });
+            addressTileLayer.addTo(addressMap);
+
+            addressMap.on('click', event => {
+                const pointLat = Number(event.latlng.lat.toFixed(7));
+                const pointLng = Number(event.latlng.lng.toFixed(7));
+                $('addressLatitude').value = String(pointLat);
+                $('addressLongitude').value = String(pointLng);
+                if (addressMarker) addressMarker.setLatLng(event.latlng);
+                else addressMarker = L.marker(event.latlng).addTo(addressMap);
+                showMapStatus('Точка выбрана: ' + pointLat + ', ' + pointLng + '. Введите почтовый адрес в поле выше и сохраните профиль.');
+            });
+            setTimeout(() => addressMap.invalidateSize(), 150);
+        } else if (hasPoint) {
+            addressMap.setView([lat, lng], 15);
+        }
+
+        if (hasPoint) {
+            const point = [lat, lng];
+            if (addressMarker) addressMarker.setLatLng(point);
+            else addressMarker = L.marker(point).addTo(addressMap);
+            showMapStatus('Сохранённая точка адреса: ' + lat + ', ' + lng + '. Нажмите на карту, чтобы изменить её.');
+        }
     }
 
     async function loadProfile() {
@@ -131,6 +181,31 @@
         } catch(err){notice(err.message,true);}
     });
     $('logoutLink').addEventListener('click',e=>{e.preventDefault();logout();});
-    async function init(){if(!requireClient())return;try{await Promise.all([loadProfile(),loadOrders(),loadPurchases(),loadFavorites(),loadReviews()]);}catch(err){notice(err.message,true);if(/401|авторизац/i.test(err.message))setTimeout(()=>location.href='login.html?mode=login',900);}}
+    async function init() {
+        if (!requireClient()) return;
+
+        const mapAvailable = await ensureLeaflet();
+        if (mapAvailable) initializeAddressMap({});
+        else initializeAddressMap({});
+
+        const sections = [
+            ['профиль', loadProfile],
+            ['заказы', loadOrders],
+            ['покупки', loadPurchases],
+            ['избранное', loadFavorites],
+            ['отзывы', loadReviews]
+        ];
+        const failures = [];
+        await Promise.all(sections.map(async ([name, load]) => {
+            try { await load(); }
+            catch (error) {
+                failures.push(name + ': ' + error.message);
+                if (/401|авторизац/i.test(error.message)) {
+                    setTimeout(() => location.href = 'login.html?mode=login', 900);
+                }
+            }
+        }));
+        if (failures.length) notice('Не удалось загрузить: ' + failures.join(' · '), true);
+    }
     init();
 })();
