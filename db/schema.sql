@@ -25,8 +25,18 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     full_name     VARCHAR(120) NOT NULL,
     role_id       INT NOT NULL REFERENCES roles (id),
-    created_at    TIMESTAMP DEFAULT now()
+    created_at    TIMESTAMP DEFAULT now(),
+    avatar_url    VARCHAR(500),
+    address       VARCHAR(300),
+    address_latitude  NUMERIC(10, 7),
+    address_longitude NUMERIC(10, 7)
 );
+
+-- Keep an existing users table compatible with the profile features.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS address VARCHAR(300);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS address_latitude NUMERIC(10, 7);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS address_longitude NUMERIC(10, 7);
 
 -- ---------------------------------------------------------------------------
 -- Каталог товаров
