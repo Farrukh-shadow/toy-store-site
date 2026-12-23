@@ -237,7 +237,7 @@
                 <td>${lines || '—'}<small>${o.totalQuantity||0} шт.</small></td>
                 <td><b>${price(o.total)}</b></td>
                 <td><select class="table-select" data-order-status="${o.id}">${statusOptions}</select></td>
-                <td class="action-cell"><button class="admin-small" data-save-order="${o.id}">Статус</button><button class="admin-small" data-edit-order-address="${o.id}">Адрес</button><button class="admin-small danger" data-delete-order="${o.id}">Удалить</button></td>
+                <td class="action-cell"><button class="admin-small" data-save-order="${o.id}">Статус</button><button class="admin-small" data-edit-order-address="${o.id}">Адрес</button><button class="admin-small" data-edit-order-items="${o.id}">Состав</button><button class="admin-small danger" data-delete-order="${o.id}">Удалить</button></td>
             </tr>`;
         }).join('') : '<tr><td colspan="7" class="table-empty">Заказы не найдены.</td></tr>';
     }
@@ -247,6 +247,7 @@
         const save = event.target.closest('[data-save-order]');
         const editAddress = event.target.closest('[data-edit-order-address]');
         const del = event.target.closest('[data-delete-order]');
+        const editItems = event.target.closest('[data-edit-order-items]');
         try {
             if (save) {
                 const id = Number(save.dataset.saveOrder);
@@ -265,6 +266,22 @@
                 notice('Адрес заказа №' + id + ' обновлён.');
                 await loadOrders();
             }
+            if (editItems) {
+                const id = Number(editItems.dataset.editOrderItems);
+                const order = orders.find(x => x.id === id);
+                if (!order) return;
+                const currentLines = (order.items || []).map(item => item.productId + ':' + item.quantity).join(', ');
+                const value = prompt('Новый состав в формате ID:количество, например 12:2,13:1', currentLines);
+                if (value === null) return;
+                const items = value.split(',').map(part => {
+                    const [productId, quantity] = part.trim().split(':').map(Number);
+                    return {productId, quantity};
+                }).filter(item => item.productId > 0 && item.quantity > 0);
+                if (!items.length) { notice('Укажите хотя бы одну позицию в формате ID:количество.', true); return; }
+                await api('/admin/orders/' + id, 'PUT', {items});
+                notice('Состав заказа №' + id + ' обновлён; резервы на складах пересчитаны.');
+                await loadOrders();
+            }
             if (del && confirm('Удалить заказ №' + del.dataset.deleteOrder + '? Резерв товара будет возвращён на склад.')) {
                 await api('/admin/orders/' + del.dataset.deleteOrder, 'DELETE');
                 notice('Заказ удалён.');
@@ -278,7 +295,6 @@
         $('orderEditor').scrollIntoView({behavior:'smooth',block:'start'});
     });
     function openOrderEditor(){ $('orderEditor').hidden = false; $('orderEditor').scrollIntoView({behavior:'smooth',block:'start'}); }
-    $('refreshOrders').addEventListener('dblclick', openOrderEditor);
     ['closeOrderEditor','cancelOrderEditor'].forEach(id => $(id).addEventListener('click', () => $('orderEditor').hidden = true));
     $('orderCreateForm').addEventListener('submit', async event => {
         event.preventDefault();
