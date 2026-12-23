@@ -47,7 +47,7 @@
 </section>
 
 <section class="admin-section" id="section-orders">
-<div class="section-toolbar"><div><span class="section-label">ПРОДАЖИ</span><h2>Управление заказами</h2></div><button class="admin-secondary" id="refreshOrders" type="button">↻ Обновить</button></div>
+<div class="section-toolbar"><div><span class="section-label">ПРОДАЖИ</span><h2>Управление заказами</h2></div><div class="toolbar-actions"><button class="admin-primary" id="newOrderBtn" type="button">+ Создать заказ</button><button class="admin-secondary" id="refreshOrders" type="button">↻ Обновить</button></div></div>
 <form id="orderFilters" class="admin-filters"><select id="orderStatusFilter"><option value="">Все статусы</option></select><input id="orderUserFilter" type="number" min="1" placeholder="ID покупателя"><button class="admin-secondary" type="submit">Фильтровать</button></form>
 <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Заказ</th><th>Покупатель</th><th>Доставка</th><th>Состав</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="ordersTable"><tr><td colspan="7">Загрузка заказов…</td></tr></tbody></table></div>
 <section class="admin-editor" id="orderEditor" hidden><div class="editor-heading"><div><span class="section-label">НОВЫЙ ЗАКАЗ</span><h3>Создать заказ для пользователя</h3></div><button type="button" class="icon-close" id="closeOrderEditor">×</button></div>
