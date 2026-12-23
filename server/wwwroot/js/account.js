@@ -153,9 +153,34 @@
         }
     }
 
+    async function loadWallet() {
+        const data = await api('/wallet');
+        $('walletBalance').textContent = price(data.balance);
+        const host = $('walletTransactions');
+        const items = data.transactions || [];
+        host.replaceChildren();
+        if (!items.length) {
+            host.appendChild(el('p', 'wallet-empty', 'Операций пока нет. Пополните демо-карту, чтобы начать покупки.'));
+            return;
+        }
+        host.innerHTML = items.map(item => {
+            const positive = item.type === 'top_up' || item.type === 'refund';
+            const label = item.type === 'top_up' ? 'Пополнение' : item.type === 'refund' ? 'Возврат средств' : 'Покупка';
+            const sign = positive ? '+' : '−';
+            return '<article class="wallet-transaction"><div><strong>' + esc(label) + '</strong><span>' +
+                esc(item.description || item.provider || 'Операция SCP') + '</span><small>' +
+                esc(date(item.createdAt)) + '</small></div><b class="' + (positive ? 'positive' : 'negative') + '">' +
+                sign + price(item.amount) + '</b></article>';
+        }).join('');
+    }
+
     async function loadProfile() {
         const p = await api('/account/profile');
         loadedProfile = p;
+        const cardHolder = $('walletCardHolder');
+        const cardNumber = $('walletAccountNumber');
+        if (cardHolder) cardHolder.textContent = p.fullName || 'Пользователь SCP';
+        if (cardNumber) cardNumber.textContent = p.id ? 'SCP DEMO • ' + String(p.id).padStart(6, '0') : 'SCP DEMO';
         $('fullName').value = p.fullName || '';
         $('email').value = p.email || '';
         $('role').value = p.role || getRole();
@@ -277,6 +302,38 @@
             if(del && confirm('Удалить этот отзыв?')){await api('/account/reviews/'+del.dataset.reviewDelete,'DELETE');notice('Отзыв удалён.');await loadReviews();}
         } catch(err){notice(err.message,true);}
     });
+    $('walletTopUpButton').addEventListener('click', () => {
+        $('walletTopUpNotice').textContent = '';
+        $('walletTopUpDialog').showModal();
+    });
+    $('walletTopUpClose').addEventListener('click', () => $('walletTopUpDialog').close());
+    document.querySelectorAll('[data-wallet-amount]').forEach(button => {
+        button.addEventListener('click', () => { $('walletTopUpAmount').value = button.dataset.walletAmount; });
+    });
+    $('walletTopUpForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const amount = Number($('walletTopUpAmount').value);
+        const provider = $('walletTopUpProvider').value;
+        const submit = $('walletTopUpSubmit');
+        $('walletTopUpNotice').textContent = '';
+        if (!Number.isFinite(amount) || amount < 100 || amount > 100000) {
+            $('walletTopUpNotice').textContent = 'Сумма должна быть от 100 до 100 000 ₽.';
+            return;
+        }
+        submit.disabled = true;
+        submit.textContent = 'Пополняем…';
+        try {
+            const result = await api('/wallet/top-up', 'POST', { amount, provider });
+            await loadWallet();
+            $('walletTopUpDialog').close();
+            notice(result.message || 'Демо-баланс пополнен.');
+        } catch (error) {
+            $('walletTopUpNotice').textContent = error.message || 'Не удалось пополнить демо-карту.';
+        } finally {
+            submit.disabled = false;
+            submit.textContent = 'Пополнить демо-карту';
+        }
+    });
     $('logoutLink').addEventListener('click',e=>{e.preventDefault();logout();});
     async function init() {
         if (!requireClient()) return;
@@ -311,6 +368,14 @@
         const mapAvailable = await mapPromise;
         initializeAddressMap(loadedProfile || {});
         if (!mapAvailable) showMapStatus('Карта не загрузилась с двух источников. Введите адрес вручную; для выбора координат проверьте доступ к CDN и картографическим серверам.', true);
+
+        const walletSection = $('walletSection');
+        const hasWallet = ['client', 'admin'].includes(getRole());
+        if (walletSection) walletSection.hidden = !hasWallet;
+        if (hasWallet) {
+            try { await loadWallet(); }
+            catch (error) { notice('Не удалось загрузить SCP-карту: ' + error.message, true); }
+        }
 
         if (failures.length) notice('Не удалось загрузить: ' + failures.join(' · '), true);
     }
