@@ -25,8 +25,28 @@ CREATE TABLE IF NOT EXISTS users (
     password_hash TEXT NOT NULL,
     full_name     VARCHAR(120) NOT NULL,
     role_id       INT NOT NULL REFERENCES roles (id),
-    created_at    TIMESTAMP DEFAULT now()
+    created_at    TIMESTAMP DEFAULT now(),
+    avatar_url    VARCHAR(500),
+    address       VARCHAR(300),
+    address_latitude  NUMERIC(10, 7),
+    address_longitude NUMERIC(10, 7),
+    wallet_balance NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    CONSTRAINT users_wallet_balance_nonnegative CHECK (wallet_balance >= 0)
 );
+
+-- Keep an existing users table compatible with the profile features.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS avatar_url VARCHAR(500);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS address VARCHAR(300);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS address_latitude NUMERIC(10, 7);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS address_longitude NUMERIC(10, 7);
+ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_balance NUMERIC(12, 2) NOT NULL DEFAULT 0;
+
+DO $
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'users_wallet_balance_nonnegative') THEN
+        ALTER TABLE users ADD CONSTRAINT users_wallet_balance_nonnegative CHECK (wallet_balance >= 0);
+    END IF;
+END $;
 
 -- ---------------------------------------------------------------------------
 -- Каталог товаров
@@ -112,11 +132,33 @@ CREATE TABLE IF NOT EXISTS order_statuses (
 CREATE TABLE IF NOT EXISTS orders (
     id              SERIAL PRIMARY KEY,
     user_id         INT NOT NULL REFERENCES users (id),
-    pickup_point_id INT NOT NULL REFERENCES pickup_points (id),
+    pickup_point_id INT REFERENCES pickup_points (id),
     status_id       INT NOT NULL REFERENCES order_statuses (id),
-    created_at      TIMESTAMP DEFAULT now()
+    created_at      TIMESTAMP DEFAULT now(),
+    delivery_address VARCHAR(300),
+    delivery_latitude NUMERIC(10, 7),
+    delivery_longitude NUMERIC(10, 7)
 );
 
+-- Existing databases: keep pickup delivery optional and store home-delivery snapshot.
+ALTER TABLE orders ALTER COLUMN pickup_point_id DROP NOT NULL;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address VARCHAR(300);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_latitude NUMERIC(10, 7);
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_longitude NUMERIC(10, 7);
+
+CREATE TABLE IF NOT EXISTS wallet_transactions (
+    id          SERIAL PRIMARY KEY,
+    user_id     INT NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    order_id    INT REFERENCES orders (id) ON DELETE SET NULL,
+    type        VARCHAR(20) NOT NULL CHECK (type IN ('top_up', 'purchase', 'refund')),
+    amount      NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    provider    VARCHAR(80),
+    description VARCHAR(300),
+    created_at  TIMESTAMP NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ix_wallet_transactions_user_created
+    ON wallet_transactions (user_id, created_at DESC);
 CREATE TABLE IF NOT EXISTS order_items (
     order_id   INT REFERENCES orders (id) ON DELETE CASCADE,
     product_id INT REFERENCES products (id),

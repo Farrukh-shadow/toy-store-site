@@ -41,6 +41,8 @@ public partial class ToyStoreContext : DbContext
 
     public virtual DbSet<Warehouse> Warehouses { get; set; }
 
+    public virtual DbSet<WalletTransaction> WalletTransactions { get; set; }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<AgeGroup>(entity =>
@@ -117,12 +119,16 @@ public partial class ToyStoreContext : DbContext
                 .HasColumnType("timestamp without time zone")
                 .HasColumnName("created_at");
             entity.Property(e => e.PickupPointId).HasColumnName("pickup_point_id");
+            entity.Property(e => e.DeliveryAddress).HasMaxLength(300).HasColumnName("delivery_address");
+            entity.Property(e => e.DeliveryLatitude).HasPrecision(10, 7).HasColumnName("delivery_latitude");
+            entity.Property(e => e.DeliveryLongitude).HasPrecision(10, 7).HasColumnName("delivery_longitude");
             entity.Property(e => e.StatusId).HasColumnName("status_id");
             entity.Property(e => e.UserId).HasColumnName("user_id");
 
             entity.HasOne(d => d.PickupPoint).WithMany(p => p.Orders)
                 .HasForeignKey(d => d.PickupPointId)
-                .OnDelete(DeleteBehavior.ClientSetNull)
+                .IsRequired(false)
+                .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("orders_pickup_point_id_fkey");
 
             entity.HasOne(d => d.Status).WithMany(p => p.Orders)
@@ -338,6 +344,11 @@ public partial class ToyStoreContext : DbContext
                 .HasColumnName("full_name");
             entity.Property(e => e.PasswordHash).HasColumnName("password_hash");
             entity.Property(e => e.RoleId).HasColumnName("role_id");
+            entity.Property(e => e.AvatarUrl).HasMaxLength(500).HasColumnName("avatar_url");
+            entity.Property(e => e.Address).HasMaxLength(300).HasColumnName("address");
+            entity.Property(e => e.AddressLatitude).HasPrecision(10, 7).HasColumnName("address_latitude");
+            entity.Property(e => e.AddressLongitude).HasPrecision(10, 7).HasColumnName("address_longitude");
+            entity.Property(e => e.WalletBalance).HasPrecision(12, 2).HasDefaultValue(0m).HasColumnName("wallet_balance");
 
             entity.HasOne(d => d.Role).WithMany(p => p.Users)
                 .HasForeignKey(d => d.RoleId)
@@ -360,6 +371,33 @@ public partial class ToyStoreContext : DbContext
                         j.IndexerProperty<int>("UserId").HasColumnName("user_id");
                         j.IndexerProperty<int>("ProductId").HasColumnName("product_id");
                     });
+        });
+
+        modelBuilder.Entity<WalletTransaction>(entity =>
+        {
+            entity.HasKey(e => e.Id).HasName("wallet_transactions_pkey");
+            entity.ToTable("wallet_transactions");
+            entity.HasIndex(e => new { e.UserId, e.CreatedAt }, "ix_wallet_transactions_user_created");
+            entity.Property(e => e.Id).HasColumnName("id");
+            entity.Property(e => e.UserId).HasColumnName("user_id");
+            entity.Property(e => e.OrderId).HasColumnName("order_id");
+            entity.Property(e => e.Type).HasMaxLength(20).HasColumnName("type");
+            entity.Property(e => e.Amount).HasPrecision(12, 2).HasColumnName("amount");
+            entity.Property(e => e.Provider).HasMaxLength(80).HasColumnName("provider");
+            entity.Property(e => e.Description).HasMaxLength(300).HasColumnName("description");
+            entity.Property(e => e.CreatedAt)
+                .HasDefaultValueSql("now()")
+                .HasColumnType("timestamp without time zone")
+                .HasColumnName("created_at");
+
+            entity.HasOne<User>().WithMany()
+                .HasForeignKey(e => e.UserId)
+                .OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("wallet_transactions_user_id_fkey");
+            entity.HasOne<Order>().WithMany()
+                .HasForeignKey(e => e.OrderId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("wallet_transactions_order_id_fkey");
         });
 
         modelBuilder.Entity<Warehouse>(entity =>

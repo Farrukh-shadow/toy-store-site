@@ -6,18 +6,192 @@
     const date = value => value ? new Date(value).toLocaleString('ru-RU') : 'Дата не указана';
     const empty = text => '<div class="empty-state">' + esc(text) + '</div>';
     let reviews = [];
+    let loadedProfile = null;
+
+    function updateAccountNavigation() {
+        const role = getRole();
+        const cart = $('accountCartLink');
+        const managerOrders = $('accountManagerOrdersLink');
+        const admin = $('accountAdminLink');
+        if (cart) cart.hidden = !['client','admin'].includes(role);
+        if (managerOrders) managerOrders.hidden = role !== 'manager';
+        if (admin) admin.hidden = role !== 'admin';
+    }
 
     function requireClient() {
         if (!localStorage.getItem('token')) { location.href = 'login.html?mode=login'; return false; }
         if (!['client','manager','admin'].includes(getRole())) { location.href = 'login.html?mode=login'; return false; }
         return true;
     }
+
+    function configureAccountSections() {
+        const isManager = getRole() === 'manager';
+        const customerSections = ['orders', 'purchases', 'favorites', 'reviews'];
+        customerSections.forEach(id => {
+            const panel = $(id);
+            const link = document.querySelector('.account-menu a[href="#' + id + '"]');
+            if (panel) {
+                panel.hidden = isManager;
+                panel.style.display = isManager ? 'none' : '';
+            }
+            if (link) {
+                link.hidden = isManager;
+                link.style.display = isManager ? 'none' : '';
+            }
+        });
+        const stats = $('stats');
+        if (stats) {
+            stats.hidden = isManager;
+            stats.style.display = isManager ? 'none' : '';
+        }
+    }
+    function renderAvatar(url, fullName) {
+        const node = $('avatar');
+        node.replaceChildren();
+        if (url) {
+            const image = document.createElement('img');
+            const apiBase = (typeof API_HOST !== 'undefined' && API_HOST) ? API_HOST : location.origin;
+            image.src = new URL(url, apiBase).href + (url.includes('?') ? '&' : '?') + 'v=' + Date.now();
+            image.alt = 'Аватар профиля';
+            node.appendChild(image);
+        } else {
+            node.textContent = (fullName || 'S').trim().charAt(0).toUpperCase();
+        }
+    }
+
+    let addressMap, addressMarker, addressTileLayer;
+
+    async function ensureLeaflet() {
+        if (window.L) return true;
+        const sources = [
+            'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js',
+            'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'
+        ];
+        for (const src of sources) {
+            const loaded = await new Promise(resolve => {
+                let completed = false;
+                const finish = value => {
+                    if (completed) return;
+                    completed = true;
+                    clearTimeout(timeout);
+                    resolve(value);
+                };
+                const timeout = setTimeout(() => finish(false), 5000);
+                const script = document.createElement('script');
+                script.src = src;
+                script.async = true;
+                script.onload = () => finish(!!window.L);
+                script.onerror = () => finish(false);
+                document.head.appendChild(script);
+            });
+            if (loaded) return true;
+        }
+        return false;
+    }
+
+    function showMapStatus(message, error = false) {
+        const status = $('addressMapStatus');
+        if (!status) return;
+        status.textContent = message;
+        status.classList.toggle('error', error);
+    }
+
+    function initializeAddressMap(profile = {}) {
+        const host = $('addressMap');
+        if (!host) return;
+        if (!window.L) {
+            host.textContent = 'Не удалось загрузить библиотеку карты. Вы можете указать адрес вручную.';
+            showMapStatus('Карта недоступна. Адрес всё равно можно сохранить вручную.', true);
+            return;
+        }
+
+        const lat = Number(profile.addressLatitude);
+        const lng = Number(profile.addressLongitude);
+        const hasPoint = Number.isFinite(lat) && Number.isFinite(lng) &&
+            profile.addressLatitude != null && profile.addressLongitude != null;
+
+        if (!addressMap) {
+            host.replaceChildren();
+            addressMap = L.map(host, { scrollWheelZoom: true })
+                .setView(hasPoint ? [lat, lng] : [55.751244, 37.618423], hasPoint ? 15 : 4);
+
+            addressTileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
+            });
+            let hasShownTileError = false;
+            addressTileLayer.on('tileerror', () => {
+                if (!hasShownTileError) {
+                    hasShownTileError = true;
+                    showMapStatus('Не удалось загрузить часть картографических изображений. Проверьте подключение к интернету.', true);
+                }
+            });
+            addressTileLayer.on('tileload', () => {
+                showMapStatus('Карта загружена. Нажмите на нужное место, чтобы сохранить координаты.');
+            });
+            addressTileLayer.addTo(addressMap);
+
+            addressMap.on('click', event => {
+                const pointLat = Number(event.latlng.lat.toFixed(7));
+                const pointLng = Number(event.latlng.lng.toFixed(7));
+                $('addressLatitude').value = String(pointLat);
+                $('addressLongitude').value = String(pointLng);
+                if (addressMarker) addressMarker.setLatLng(event.latlng);
+                else addressMarker = L.marker(event.latlng).addTo(addressMap);
+                showMapStatus('Точка выбрана: ' + pointLat + ', ' + pointLng + '. Введите почтовый адрес в поле выше и сохраните профиль.');
+            });
+            setTimeout(() => addressMap.invalidateSize(), 150);
+        } else if (hasPoint) {
+            addressMap.setView([lat, lng], 15);
+        }
+
+        if (hasPoint) {
+            const point = [lat, lng];
+            if (addressMarker) addressMarker.setLatLng(point);
+            else addressMarker = L.marker(point).addTo(addressMap);
+            showMapStatus('Сохранённая точка адреса: ' + lat + ', ' + lng + '. Нажмите на карту, чтобы изменить её.');
+        }
+    }
+
+    async function loadWallet() {
+        const data = await api('/wallet');
+        $('walletBalance').textContent = price(data.balance);
+        const host = $('walletTransactions');
+        const items = data.transactions || [];
+        host.replaceChildren();
+        if (!items.length) {
+            const emptyMessage = document.createElement('p');
+            emptyMessage.className = 'wallet-empty';
+            emptyMessage.textContent = 'Операций пока нет. Пополните демо-карту, чтобы начать покупки.';
+            host.appendChild(emptyMessage);
+            return;
+        }
+        host.innerHTML = items.map(item => {
+            const positive = item.type === 'top_up' || item.type === 'refund';
+            const label = item.type === 'top_up' ? 'Пополнение' : item.type === 'refund' ? 'Возврат средств' : 'Покупка';
+            const sign = positive ? '+' : '−';
+            return '<article class="wallet-transaction"><div><strong>' + esc(label) + '</strong><span>' +
+                esc(item.description || item.provider || 'Операция SCP') + '</span><small>' +
+                esc(date(item.createdAt)) + '</small></div><b class="' + (positive ? 'positive' : 'negative') + '">' +
+                sign + price(item.amount) + '</b></article>';
+        }).join('');
+    }
+
     async function loadProfile() {
         const p = await api('/account/profile');
+        loadedProfile = p;
+        const cardHolder = $('walletCardHolder');
+        const cardNumber = $('walletAccountNumber');
+        if (cardHolder) cardHolder.textContent = p.fullName || 'Пользователь SCP';
+        if (cardNumber) cardNumber.textContent = p.id ? 'SCP DEMO • ' + String(p.id).padStart(6, '0') : 'SCP DEMO';
         $('fullName').value = p.fullName || '';
         $('email').value = p.email || '';
         $('role').value = p.role || getRole();
-        $('avatar').textContent = (p.fullName || 'S').trim().charAt(0).toUpperCase();
+        renderAvatar(p.avatarUrl, p.fullName);
+        $('address').value = p.address || '';
+        $('addressLatitude').value = p.addressLatitude ?? '';
+        $('addressLongitude').value = p.addressLongitude ?? '';
+        initializeAddressMap(p);
         $('ordersCount').textContent = p.ordersCount ?? 0;
         $('favoritesCount').textContent = p.favoritesCount ?? 0;
         $('reviewsCount').textContent = p.reviewsCount ?? 0;
@@ -27,7 +201,7 @@
         const data = await api('/orders?page=1&pageSize=50');
         const items = data.items || [];
         $('ordersCount').textContent = data.total ?? items.length;
-        $('ordersList').innerHTML = items.length ? items.map(o => '<article class="order-card"><div class="order-top"><div><h3>Заказ №' + o.id + '</h3><p>' + esc(date(o.createdAt)) + '</p></div><span class="status-pill">' + esc(o.status?.name || 'Без статуса') + '</span></div><p>Пункт выдачи: ' + esc(o.pickupPoint?.name || '—') + ' · ' + esc(o.pickupPoint?.address || '') + '</p><div class="order-items">' + (o.items || []).map(i => esc(i.name) + ' × ' + i.quantity + ' — ' + price(i.sum)).join('<br>') + '<br><b>Итого: ' + price(o.total) + '</b></div></article>').join('') : empty('Заказов пока нет.');
+        $('ordersList').innerHTML = items.length ? items.map(o => '<article class="order-card"><div class="order-top"><div><h3>Заказ №' + o.id + '</h3><p>' + esc(date(o.createdAt)) + '</p></div><span class="status-pill">' + esc(o.status?.name || 'Без статуса') + '</span></div><p>Адрес доставки: ' + esc(o.deliveryAddress || o.pickupPoint?.address || o.pickupPoint?.name || '—') + '</p><div class="order-items">' + (o.items || []).map(i => esc(i.name) + ' × ' + i.quantity + ' — ' + price(i.sum)).join('<br>') + '<br><b>Итого: ' + price(o.total) + '</b></div></article>').join('') : empty('Заказов пока нет.');
     }
     async function loadPurchases() {
         const items = await api('/account/purchases');
@@ -44,7 +218,83 @@
         $('reviewsCount').textContent = reviews.length;
         $('reviewsList').innerHTML = reviews.length ? reviews.map(r => '<article class="review-card"><div class="review-top"><div><h3>' + esc(r.productName || ('Товар #' + r.productId)) + '</h3><p>' + esc(date(r.createdAt)) + '</p></div><b>' + '★'.repeat(Math.max(0,Math.min(5,r.rating))) + '</b></div><p>' + esc(r.text || 'Без комментария') + '</p><div class="review-actions"><button class="secondary-button" data-review-edit="' + r.id + '">Изменить</button> <button class="remove-button" data-review-delete="' + r.id + '">Удалить</button></div></article>').join('') : empty('Вы ещё не оставляли отзывы.');
     }
-    $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const result = await api('/account/profile','PUT',{fullName:$('fullName').value.trim()}); localStorage.setItem('fullName',result.fullName); $('avatar').textContent=result.fullName.charAt(0).toUpperCase(); notice('Данные профиля сохранены.'); } catch(err) { notice(err.message,true); } });
+    $('address').addEventListener('input', () => {
+        $('addressLatitude').value = '';
+        $('addressLongitude').value = '';
+        if (addressMap && addressMarker) {
+            addressMap.removeLayer(addressMarker);
+            addressMarker = null;
+        }
+        showMapStatus('Адрес изменён вручную. Нажмите «Найти адрес на карте» или выберите новую точку, чтобы сохранить актуальные координаты.');
+    });
+
+    let lastAddressSearchAt = 0;
+    $('findAddressOnMap').addEventListener('click', async () => {
+        const query = $('address').value.trim();
+        if (!query) {
+            showMapStatus('Сначала введите адрес в поле выше.', true);
+            return;
+        }
+        const now = Date.now();
+        if (now - lastAddressSearchAt < 1100) {
+            showMapStatus('Подождите секунду перед следующим поиском адреса.', true);
+            return;
+        }
+        lastAddressSearchAt = now;
+        showMapStatus('Ищем адрес…');
+        try {
+            const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' +
+                encodeURIComponent(query);
+            const response = await fetch(url, { headers: { 'Accept-Language': 'ru' } });
+            if (!response.ok) throw new Error('Сервис поиска адресов временно недоступен (' + response.status + ')');
+            const matches = await response.json();
+            const match = Array.isArray(matches) ? matches[0] : null;
+            if (!match) {
+                showMapStatus('Адрес не найден. Уточните улицу, дом и город или выберите точку на карте.', true);
+                return;
+            }
+            const lat = Number(Number(match.lat).toFixed(7));
+            const lng = Number(Number(match.lon).toFixed(7));
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+                showMapStatus('Сервис вернул некорректные координаты. Выберите точку на карте вручную.', true);
+                return;
+            }
+            $('addressLatitude').value = String(lat);
+            $('addressLongitude').value = String(lng);
+            if (addressMap && window.L) {
+                addressMap.setView([lat, lng], 16);
+                if (addressMarker) addressMarker.setLatLng([lat, lng]);
+                else addressMarker = L.marker([lat, lng]).addTo(addressMap);
+            }
+            if (match.display_name) $('address').value = match.display_name.slice(0, 300);
+            showMapStatus('Адрес найден и отмечен: ' + lat + ', ' + lng + '. Нажмите «Сохранить изменения», чтобы записать его в профиль. Поиск: Nominatim / OpenStreetMap.');
+        } catch (error) {
+            showMapStatus(error.message + '. Можно выбрать точку вручную или сохранить адрес текстом.', true);
+        }
+    });
+
+    $('profileForm').addEventListener('submit', async e => { e.preventDefault(); try { const result = await api('/account/profile','PUT',{fullName:$('fullName').value.trim(),address:$('address').value.trim(),addressLatitude:$('addressLatitude').value===''?null:Number($('addressLatitude').value),addressLongitude:$('addressLongitude').value===''?null:Number($('addressLongitude').value)}); localStorage.setItem('fullName',result.fullName); renderAvatar(result.avatarUrl, result.fullName); $('walletCardHolder').textContent = result.fullName || 'Пользователь SCP'; notice('Данные профиля сохранены.'); } catch(err) { notice(err.message,true); } });
+    $('avatarForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const file = $('avatarFile').files[0];
+        if (!file) { notice('Выберите изображение.', true); return; }
+        if (file.size > 3 * 1024 * 1024) { notice('Размер изображения не должен превышать 3 МБ.', true); return; }
+        const form = new FormData();
+        form.append('file', file);
+        try {
+            const host = (typeof API_HOST !== 'undefined') ? API_HOST : '';
+            const response = await fetch(host + '/api/account/avatar', {
+                method: 'POST',
+                headers: { Authorization: 'Bearer ' + localStorage.getItem('token'), 'ngrok-skip-browser-warning': '1' },
+                body: form
+            });
+            const result = await response.json().catch(() => null);
+            if (!response.ok) throw new Error(result?.error || 'Не удалось загрузить аватар');
+            renderAvatar(result.avatarUrl, $('fullName').value);
+            $('avatarFile').value = '';
+            notice('Аватар сохранён.');
+        } catch (error) { notice(error.message, true); }
+    });
     $('passwordForm').addEventListener('submit', async e => { e.preventDefault(); const next=$('newPassword').value; if(next!==$('repeatPassword').value){notice('Новые пароли не совпадают.',true);return;} try { await api('/account/change-password','POST',{currentPassword:$('currentPassword').value,newPassword:next}); e.target.reset(); notice('Пароль успешно изменён.'); } catch(err){notice(err.message,true);} });
     $('reviewForm').addEventListener('submit', async e => { e.preventDefault(); try { await api('/account/reviews','POST',{productId:Number($('reviewProductId').value),rating:Number($('reviewRating').value),text:$('reviewText').value.trim()}); e.target.reset(); notice('Спасибо! Отзыв опубликован.'); await loadReviews(); } catch(err){notice(err.message,true);} });
     document.addEventListener('click', async e => {
@@ -55,7 +305,82 @@
             if(del && confirm('Удалить этот отзыв?')){await api('/account/reviews/'+del.dataset.reviewDelete,'DELETE');notice('Отзыв удалён.');await loadReviews();}
         } catch(err){notice(err.message,true);}
     });
+    $('walletTopUpButton').addEventListener('click', () => {
+        $('walletTopUpNotice').textContent = '';
+        $('walletTopUpDialog').showModal();
+    });
+    $('walletTopUpClose').addEventListener('click', () => $('walletTopUpDialog').close());
+    document.querySelectorAll('[data-wallet-amount]').forEach(button => {
+        button.addEventListener('click', () => { $('walletTopUpAmount').value = button.dataset.walletAmount; });
+    });
+    $('walletTopUpForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const amount = Number($('walletTopUpAmount').value);
+        const provider = $('walletTopUpProvider').value;
+        const submit = $('walletTopUpSubmit');
+        $('walletTopUpNotice').textContent = '';
+        if (!Number.isFinite(amount) || amount < 100 || amount > 100000) {
+            $('walletTopUpNotice').textContent = 'Сумма должна быть от 100 до 100 000 ₽.';
+            return;
+        }
+        submit.disabled = true;
+        submit.textContent = 'Пополняем…';
+        try {
+            const result = await api('/wallet/top-up', 'POST', { amount, provider });
+            await loadWallet();
+            $('walletTopUpDialog').close();
+            notice(result.message || 'Демо-баланс пополнен.');
+        } catch (error) {
+            $('walletTopUpNotice').textContent = error.message || 'Не удалось пополнить демо-карту.';
+        } finally {
+            submit.disabled = false;
+            submit.textContent = 'Пополнить демо-карту';
+        }
+    });
     $('logoutLink').addEventListener('click',e=>{e.preventDefault();logout();});
-    async function init(){if(!requireClient())return;try{await Promise.all([loadProfile(),loadOrders(),loadPurchases(),loadFavorites(),loadReviews()]);}catch(err){notice(err.message,true);if(/401|авторизац/i.test(err.message))setTimeout(()=>location.href='login.html?mode=login',900);}}
+    async function init() {
+        if (!requireClient()) return;
+        updateAccountNavigation();
+        configureAccountSections();
+
+        const mapPromise = ensureLeaflet();
+        const isManager = getRole() === 'manager';
+
+        // Менеджер управляет только собственным профилем и безопасностью.
+        // Заказы всех клиентов остаются в manager-orders.html и не подмешиваются в личный кабинет.
+        const sections = isManager
+            ? [['профиль', loadProfile]]
+            : [
+                ['профиль', loadProfile],
+                ['заказы', loadOrders],
+                ['покупки', loadPurchases],
+                ['избранное', loadFavorites],
+                ['отзывы', loadReviews]
+            ];
+        const failures = [];
+        await Promise.all(sections.map(async ([name, load]) => {
+            try { await load(); }
+            catch (error) {
+                failures.push(name + ': ' + error.message);
+                if (/401|авторизац/i.test(error.message)) {
+                    setTimeout(() => location.href = 'login.html?mode=login', 900);
+                }
+            }
+        }));
+
+        const mapAvailable = await mapPromise;
+        initializeAddressMap(loadedProfile || {});
+        if (!mapAvailable) showMapStatus('Карта не загрузилась с двух источников. Введите адрес вручную; для выбора координат проверьте доступ к CDN и картографическим серверам.', true);
+
+        const walletSection = $('walletSection');
+        const hasWallet = ['client', 'admin'].includes(getRole());
+        if (walletSection) walletSection.hidden = !hasWallet;
+        if (hasWallet) {
+            try { await loadWallet(); }
+            catch (error) { notice('Не удалось загрузить SCP-карту: ' + error.message, true); }
+        }
+
+        if (failures.length) notice('Не удалось загрузить: ' + failures.join(' · '), true);
+    }
     init();
 })();

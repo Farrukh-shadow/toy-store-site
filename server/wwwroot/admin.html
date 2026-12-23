@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Админ-панель — SCP Toy Store</title>
+<link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/catalog.css"><link rel="stylesheet" href="css/admin.css">
+<script src="js/api.js" defer></script><script src="js/admin.js" defer></script>
+</head>
+<body>
+<div class="announcement">SCP TOY STORE · ПАНЕЛЬ АДМИНИСТРАТОРА</div>
+<header class="header"><div class="header-main"><a class="logo" href="index.html"><span>SCP</span> TOY STORE</a>
+<nav class="admin-nav"><a href="index.html">Каталог</a><a href="cart.html">Корзина</a><a href="account.html">Мой профиль</a><a class="active" href="admin.html">Админ-панель</a><a href="#" id="logoutLink">Выйти</a></nav></div></header>
+<main class="admin-page">
+<section class="admin-intro"><div><span class="section-label">УПРАВЛЕНИЕ МАГАЗИНОМ</span><h1>Панель администратора</h1><p>Товары, заказы, пункты выдачи и пользователи — в одном месте.</p></div><div class="admin-seal">SCP<br><small>ADMIN</small></div></section>
+<p id="adminNotice" class="admin-notice" role="status"></p>
+<section class="admin-stats"><article><span>Товары</span><b id="productsCount">—</b></article><article><span>Заказы</span><b id="ordersCount">—</b></article><article><span>Пользователи</span><b id="usersCount">—</b></article></section>
+<nav class="admin-tabs" aria-label="Разделы админ-панели">
+<button type="button" class="active" data-admin-tab="products">Товары</button>
+<button type="button" data-admin-tab="orders">Заказы</button>
+<button type="button" data-admin-tab="pickup">Пункты выдачи</button>
+<button type="button" data-admin-tab="users">Пользователи</button>
+</nav>
+
+<section class="admin-section active" id="section-products">
+<div class="section-toolbar"><div><span class="section-label">КАТАЛОГ</span><h2>Управление товарами</h2></div><button class="admin-primary" id="newProductBtn" type="button">+ Добавить товар</button></div>
+<form id="productFilters" class="admin-filters"><input id="productSearch" type="search" placeholder="Поиск по названию или артикулу"><select id="productCategoryFilter"><option value="">Все категории</option></select><select id="productBrandFilter"><option value="">Все бренды</option></select><select id="productSort"><option value="name">По названию</option><option value="sku">По артикулу</option><option value="price_asc">Сначала дешевле</option><option value="price_desc">Сначала дороже</option><option value="stock_asc">Меньше на складе</option><option value="stock_desc">Больше на складе</option><option value="newest">Сначала новые</option></select><button class="admin-secondary" type="submit">Найти</button></form>
+<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Товар</th><th>Артикул</th><th>Категория</th><th>Цена</th><th>Остаток</th><th>Действия</th></tr></thead><tbody id="productsTable"><tr><td colspan="6">Загрузка товаров…</td></tr></tbody></table></div>
+<section class="admin-editor" id="productEditor" hidden><div class="editor-heading"><div><span class="section-label">КАРТОЧКА ТОВАРА</span><h3 id="productEditorTitle">Новый товар</h3></div><button type="button" class="icon-close" id="closeProductEditor">×</button></div>
+<form id="productForm">
+<input id="productId" type="hidden">
+<div class="form-grid">
+<label>Артикул<input id="productSku" maxlength="20" required></label>
+<label>Название<input id="productName" maxlength="200" required></label>
+<label>Категория<select id="productCategory" required></select></label>
+<label>Бренд<select id="productBrand" required></select></label>
+<label>Возрастная группа<select id="productAgeGroup"><option value="">Не указана</option></select></label>
+<label>Розничная цена<input id="productRetailPrice" type="number" min="0" step="0.01" required></label>
+<label>Закупочная цена<input id="productPurchasePrice" type="number" min="0" step="0.01" required></label>
+<label>Скидка, %<input id="productDiscount" type="number" min="0" max="100" value="0" required></label>
+</div>
+<label class="wide-label">Описание<textarea id="productDescription" rows="3"></textarea></label>
+<div class="image-editor"><div><label>Изображение товара<input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="admin-secondary" type="button" id="uploadProductImage">Загрузить изображение</button><input id="productImageUrl" type="hidden"></div><img id="productImagePreview" alt="Предпросмотр изображения" hidden></div>
+<label class="wide-label">Характеристики (по одной на строку: Название: Значение)<textarea id="productAttributes" rows="3" placeholder="Материал: Плюш&#10;Высота: 25 см"></textarea></label>
+<div class="stock-editor"><div class="editor-subheading"><b>Остатки на складах</b><button type="button" class="admin-secondary" id="addStockRow">+ Склад</button></div><div id="stockRows"></div></div>
+<div class="editor-actions"><button class="admin-primary" type="submit">Сохранить товар</button><button class="admin-secondary" type="button" id="cancelProductEditor">Отмена</button></div>
+</form></section>
+</section>
+
+<section class="admin-section" id="section-orders">
+<div class="section-toolbar"><div><span class="section-label">ПРОДАЖИ</span><h2>Управление заказами</h2></div><div class="toolbar-actions"><button class="admin-primary" id="newOrderBtn" type="button">+ Создать заказ</button><button class="admin-secondary" id="refreshOrders" type="button">↻ Обновить</button></div></div>
+<form id="orderFilters" class="admin-filters"><select id="orderStatusFilter"><option value="">Все статусы</option></select><input id="orderUserFilter" type="number" min="1" placeholder="ID покупателя"><button class="admin-secondary" type="submit">Фильтровать</button></form>
+<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Заказ</th><th>Покупатель</th><th>Доставка</th><th>Состав</th><th>Сумма</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="ordersTable"><tr><td colspan="7">Загрузка заказов…</td></tr></tbody></table></div>
+<section class="admin-editor" id="orderEditor" hidden><div class="editor-heading"><div><span class="section-label">НОВЫЙ ЗАКАЗ</span><h3>Создать заказ для пользователя</h3></div><button type="button" class="icon-close" id="closeOrderEditor">×</button></div>
+<form id="orderCreateForm" class="form-grid">
+<label>Покупатель<select id="orderCustomer" required></select></label>
+<label>Пункт выдачи (необязательно)<select id="orderPickupPoint"><option value="">Доставка по адресу из профиля</option></select></label>
+<label class="wide-label">Товары: ID:количество, например 24:1, 25:2<input id="orderLines" required placeholder="24:1, 25:2"></label>
+<div class="editor-actions wide-label"><button class="admin-primary" type="submit">Создать заказ</button><button class="admin-secondary" type="button" id="cancelOrderEditor">Отмена</button></div>
+</form></section>
+</section>
+
+<section class="admin-section" id="section-pickup">
+<div class="section-toolbar"><div><span class="section-label">ДОСТАВКА</span><h2>Пункты выдачи</h2></div><button class="admin-primary" id="newPickupBtn" type="button">+ Добавить пункт</button></div>
+<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Название</th><th>Адрес</th><th>Телефон</th><th>Действия</th></tr></thead><tbody id="pickupTable"><tr><td colspan="4">Загрузка пунктов…</td></tr></tbody></table></div>
+<section class="admin-editor" id="pickupEditor" hidden><div class="editor-heading"><div><span class="section-label">ПУНКТ ВЫДАЧИ</span><h3 id="pickupEditorTitle">Новый пункт</h3></div><button type="button" class="icon-close" id="closePickupEditor">×</button></div>
+<form id="pickupForm" class="form-grid"><input id="pickupId" type="hidden"><label>Название<input id="pickupName" maxlength="100" required></label><label>Телефон<input id="pickupPhone" maxlength="30"></label><label class="wide-label">Адрес<input id="pickupAddress" maxlength="200" required></label><div class="editor-actions wide-label"><button class="admin-primary" type="submit">Сохранить пункт</button><button class="admin-secondary" type="button" id="cancelPickupEditor">Отмена</button></div></form></section>
+</section>
+
+<section class="admin-section" id="section-users">
+<div class="section-toolbar"><div><span class="section-label">АККАУНТЫ</span><h2>Пользователи</h2></div><button class="admin-primary" id="newUserBtn" type="button">+ Добавить пользователя</button></div>
+<form id="userFilters" class="admin-filters"><input id="userSearch" type="search" placeholder="Имя или email"><select id="userRoleFilter"><option value="">Все роли</option></select><button class="admin-secondary" type="submit">Найти</button></form>
+<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Профиль</th><th>Email</th><th>Адрес</th><th>Роль</th><th>Заказы</th><th>Действия</th></tr></thead><tbody id="usersTable"><tr><td colspan="6">Загрузка пользователей…</td></tr></tbody></table></div>
+<section class="admin-editor" id="userEditor" hidden><div class="editor-heading"><div><span class="section-label">НОВЫЙ АККАУНТ</span><h3>Добавить пользователя</h3></div><button type="button" class="icon-close" id="closeUserEditor">×</button></div>
+<form id="userCreateForm" class="form-grid"><label>Имя и фамилия<input id="newUserName" maxlength="120" required></label><label>Email<input id="newUserEmail" type="email" maxlength="120" required></label><label>Пароль<input id="newUserPassword" type="password" minlength="6" required></label><label>Роль<select id="newUserRole" required></select></label><div class="editor-actions wide-label"><button class="admin-primary" type="submit">Создать пользователя</button><button class="admin-secondary" type="button" id="cancelUserEditor">Отмена</button></div></form></section>
+</section>
+</main>
+<footer class="footer"><div class="footer-logo">SCP TOY STORE</div><p>Панель управления магазином</p></footer>
+</body></html>

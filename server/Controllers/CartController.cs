@@ -6,7 +6,7 @@ using ToyStore.Api.Models;
 
 namespace ToyStore.Api.Controllers;
 
-[ApiController, Route("api/cart"), Authorize]
+[ApiController, Route("api/cart"), Authorize(Roles = "client,admin")]
 public class CartController(ToyStoreContext db) : ControllerBase
 {
     public record AddCartItemDto(int ProductId, int Quantity = 1);

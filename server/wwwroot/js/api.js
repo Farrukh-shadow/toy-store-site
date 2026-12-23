@@ -1,7 +1,8 @@
 
-const API_HOST = location.port === '5238'
-    ? ''
-    : 'https://matriarch-oversweet-climate.ngrok-free.dev';
+const isSameOriginApi = location.port === '5238' ||
+    location.hostname.endsWith('.ngrok-free.dev') ||
+    location.hostname.endsWith('.ngrok-free.app');
+const API_HOST = isSameOriginApi ? '' : 'https://matriarch-oversweet-climate.ngrok-free.dev';
 
 const $ = id => document.getElementById(id);
 
@@ -34,7 +35,35 @@ async function api(url, method = 'GET', body = null) {
 }
 
 // Получение роли пользователя
-const getRole = () => localStorage.getItem('role') || 'guest';
+// Возвращает сохранённую роль. Для старых сессий восстанавливает её из JWT,
+// если токен есть, а значение role в localStorage отсутствует или равно guest.
+const getRole = () => {
+    const savedRole = localStorage.getItem('role');
+    if (savedRole && savedRole !== 'guest') return savedRole.toLowerCase();
+
+    const token = localStorage.getItem('token');
+    if (token) {
+        try {
+            const part = token.split('.')[1];
+            if (!part) throw new Error('JWT payload is missing');
+            const base64 = part.replace(/-/g, '+').replace(/_/g, '/');
+            const payload = JSON.parse(atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '=')));
+            const role = payload.role || payload.roles ||
+                payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/role'] ||
+                payload['http://schemas.xmlsoap.org/ws/2005/05/identity/claims/role'];
+            const value = Array.isArray(role) ? role[0] : role;
+            if (value) {
+                const normalizedRole = String(value).toLowerCase();
+                localStorage.setItem('role', normalizedRole);
+                return normalizedRole;
+            }
+        } catch (error) {
+            // Некорректный/старый токен не должен ломать отображение гостевой шапки.
+        }
+    }
+
+    return 'guest';
+};
 
 // Очистка пользовательской сессии
 function clearSession() {
@@ -84,18 +113,12 @@ function renderHeader() {
 
     add('Каталог', 'index.html');
 
-    if (role === 'client' || role === 'admin' || role === 'manager') {
-        if (role === 'client' || role === 'admin') add('Корзина', 'cart.html');
+    if (role === 'client' || role === 'admin') {
         add('Личный кабинет', 'account.html');
+        add('Корзина', 'cart.html');
     }
-
-    if (role === 'manager') {
-        add('Заказы', 'manager-orders.html');
-    }
-
-    if (role === 'admin') {
-        add('Админ-панель', 'admin.html');
-    }
+    if (role === 'manager') add('Заказы', 'manager-orders.html');
+    if (role === 'admin') add('Админ-панель', 'admin.html');
 
     if (role === 'guest') {
         add('Войти', 'login.html');

@@ -33,39 +33,31 @@ function makeElement(tag, className, text) {
 // Шапка в зависимости от роли пользователя
 
 function updateHeader() {
+    const role = getRole();
     const logoutLink = $('logoutLink');
-    if (logoutLink) {
-        logoutLink.hidden = (localStorage.getItem('role') || 'guest') === 'guest';
-        logoutLink.onclick = event => { event.preventDefault(); logout(); };
-    }
-
-    const role = localStorage.getItem('role') || 'guest';
-
     const account = $('accountLink');
     const cart = $('cartLink');
+    const managerOrders = $('managerOrdersLink');
+    const adminPanel = $('adminPanelLink');
 
-    if (role === 'guest') {
-        account.textContent = '♙ Войти';
-        account.href = 'login.html';
-
+    if (logoutLink) {
+        logoutLink.hidden = role === 'guest';
+        logoutLink.onclick = event => { event.preventDefault(); logout(); };
+    }
+    if (account) {
+        account.hidden = role === 'guest';
+        account.textContent = role === 'guest'
+            ? '♙ Войти'
+            : '♙ ' + (localStorage.getItem('fullName') || 'Личный кабинет');
+        account.href = role === 'guest' ? 'login.html?mode=login' : 'account.html';
+    }
+    if (cart) {
+        cart.hidden = !['client', 'admin'].includes(role);
         cart.textContent = '🛒 Корзина';
-        cart.href = 'login.html';
-    } else {
-        account.textContent = '♙ ' +
-            (localStorage.getItem('fullName') || 'Аккаунт');
-
-        account.href = 'account.html';
+        cart.href = 'cart.html';
     }
-
-    if (role === 'manager') {
-        cart.textContent = 'Заказы';
-        cart.href = 'admin.html';
-    }
-
-    if (role === 'admin') {
-        cart.textContent = 'Админ-панель';
-        cart.href = 'admin.html';
-    }
+    if (managerOrders) managerOrders.hidden = role !== 'manager';
+    if (adminPanel) adminPanel.hidden = role !== 'admin';
 }
 
 // Иконки категорий
@@ -155,10 +147,16 @@ async function loadBrands() {
 // Создание карточки товара
 
 function createProductCard(product) {
-    const card = makeElement('a', 'product-card');
-
-    card.href = 'product.html?id=' +
-        encodeURIComponent(product.id);
+    const card = makeElement('article', 'product-card');
+    card.tabIndex = 0;
+    card.setAttribute('role', 'link');
+    const openProduct = () => { location.href = 'product.html?id=' + encodeURIComponent(product.id); };
+    card.addEventListener('click', event => {
+        if (!event.target.closest('button')) openProduct();
+    });
+    card.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.target.closest('button')) openProduct();
+    });
 
     const imageBox = makeElement('div', 'product-image');
 
@@ -256,6 +254,35 @@ function createProductCard(product) {
     );
 
     card.appendChild(details);
+
+    if (['client', 'admin'].includes(getRole())) {
+        const addButton = makeElement('button', 'add-to-cart-button',
+            product.available > 0 ? 'Добавить в корзину' : 'Нет в наличии');
+        addButton.type = 'button';
+        addButton.disabled = !(Number(product.available) > 0);
+        addButton.addEventListener('click', async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            addButton.disabled = true;
+            const oldText = addButton.textContent;
+            addButton.textContent = 'Добавляем…';
+            try {
+                await api('/cart/items', 'POST', { productId: Number(product.id), quantity: 1 });
+                addButton.textContent = 'Добавлено ✓';
+                addButton.classList.add('added');
+                setTimeout(() => {
+                    addButton.textContent = oldText;
+                    addButton.classList.remove('added');
+                    addButton.disabled = false;
+                }, 1600);
+            } catch (error) {
+                addButton.textContent = oldText;
+                addButton.disabled = false;
+                alert(error.message || 'Не удалось добавить товар в корзину');
+            }
+        });
+        details.appendChild(addButton);
+    }
 
     return card;
 }

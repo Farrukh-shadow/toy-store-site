@@ -1,10 +1,44 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Личный кабинет — SCP Toy Store</title><link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/catalog.css"><link rel="stylesheet" href="css/account.css"><script src="js/api.js" defer></script><script src="js/account.js" defer></script></head>
-<body><div class="announcement">SCP TOY STORE · МИР ИГРУШЕК И ХОРОШЕГО НАСТРОЕНИЯ</div><header class="header"><div class="header-main"><a class="logo" href="index.html">SCP <span>TOY STORE</span></a><nav class="account-nav"><a href="index.html">Каталог</a><a href="cart.html">Корзина</a><a class="active" href="account.html">Личный кабинет</a><a href="#" id="logoutLink">Выйти</a></nav></div></header>
+<html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Личный кабинет — SCP Toy Store</title><link rel="stylesheet" href="css/theme.css"><link rel="stylesheet" href="css/catalog.css"><link rel="stylesheet" href="css/account.css"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><script src="js/api.js" defer></script><script src="js/account.js" defer></script></head>
+<body><div class="announcement">SCP TOY STORE · МИР ИГРУШЕК И ХОРОШЕГО НАСТРОЕНИЯ</div><header class="header"><div class="header-main"><a class="logo" href="index.html">SCP <span>TOY STORE</span></a><nav class="account-nav"><a href="index.html">Каталог</a><a href="cart.html" id="accountCartLink">Корзина</a><a href="manager-orders.html" id="accountManagerOrdersLink" hidden>Заказы</a><a href="admin.html" id="accountAdminLink" hidden>Админ-панель</a><a class="active" href="account.html">Личный кабинет</a><a href="#" id="logoutLink">Выйти</a></nav></div></header>
 <main class="account-page"><section class="page-intro"><div><span class="section-label">ВАШ ПРОФИЛЬ</span><h1>Личный кабинет</h1><p>Управляйте профилем, заказами и отзывами в одном месте.</p></div><div class="profile-avatar" id="avatar">S</div></section><p class="notice" id="accountNotice" role="status"></p>
+
+<section class="wallet-section" id="walletSection" hidden aria-labelledby="walletTitle">
+    <div class="scp-wallet-card">
+        <div class="wallet-card-head"><div class="wallet-brand"><strong>SCP</strong><span>TOY STORE PAY</span></div><span class="wallet-card-mark">✦</span></div>
+        <div class="wallet-card-id" id="walletAccountNumber">SCP DEMO</div>
+        <div class="wallet-card-balance"><span>ДОСТУПНЫЙ БАЛАНС</span><strong id="walletBalance">0 ₽</strong></div>
+        <div class="wallet-card-foot"><span id="walletCardHolder">Владелец карты</span><span>ДЕМО-СЧЁТ</span></div>
+    </div>
+    <button class="wallet-topup-button" id="walletTopUpButton" type="button"><span class="wallet-plus">＋</span><span>Пополнить</span></button>
+    <p class="wallet-demo-note">Это учебный баланс SCP. Пополнение имитируется внутри проекта: реальные деньги не переводятся, банковские реквизиты не запрашиваются.</p>
+    <div class="wallet-history"><div class="wallet-history-heading"><h2 id="walletTitle">История операций</h2><span>Последние 20</span></div><div id="walletTransactions" class="wallet-transactions"><p class="muted">Загрузка операций…</p></div></div>
+</section>
+<dialog class="wallet-dialog" id="walletTopUpDialog" aria-labelledby="walletTopUpTitle">
+    <div class="wallet-dialog-panel">
+        <div class="wallet-dialog-heading"><div><span class="section-label">SCP DEMO PAY</span><h2 id="walletTopUpTitle">Пополнение карты</h2></div><button type="button" class="wallet-dialog-close" id="walletTopUpClose" aria-label="Закрыть">×</button></div>
+        <p class="wallet-dialog-warning">Демонстрация оплаты. Выберите банк и сумму — баланс изменится только внутри учебного сайта. Вход в банк и перевод реальных средств не выполняются.</p>
+        <form id="walletTopUpForm" class="wallet-topup-form">
+            <label>Способ пополнения<select id="walletTopUpProvider" required><option value="СберБанк">СберБанк</option><option value="Т-Банк">Т-Банк (Тинькофф)</option><option value="Альфа-Банк">Альфа-Банк</option><option value="ВТБ">ВТБ</option></select></label>
+            <label>Сумма пополнения, ₽<input id="walletTopUpAmount" type="number" min="100" max="100000" step="100" value="1000" required></label>
+            <div class="wallet-quick-amounts" aria-label="Быстрый выбор суммы"><button type="button" data-wallet-amount="500">500 ₽</button><button type="button" data-wallet-amount="1000">1 000 ₽</button><button type="button" data-wallet-amount="3000">3 000 ₽</button><button type="button" data-wallet-amount="5000">5 000 ₽</button></div>
+            <p class="wallet-topup-notice" id="walletTopUpNotice" role="status"></p><button class="primary-button wallet-topup-submit" id="walletTopUpSubmit" type="submit">Пополнить демо-карту</button>
+        </form>
+        <small class="wallet-dialog-footnote">Не вводите номер настоящей банковской карты, срок действия или CVV. Они для этой демонстрации не нужны.</small>
+    </div>
+</dialog>
+
 <section class="account-stats" id="stats"><article><span>Заказы</span><b id="ordersCount">—</b></article><article><span>Покупки</span><b id="purchasesCount">—</b></article><article><span>Избранное</span><b id="favoritesCount">—</b></article><article><span>Отзывы</span><b id="reviewsCount">—</b></article></section>
 <div class="account-layout"><aside class="account-menu"><a href="#profile" class="selected">Профиль</a><a href="#orders">Мои заказы</a><a href="#purchases">Покупки</a><a href="#favorites">Избранное</a><a href="#reviews">Мои отзывы</a><a href="#security">Безопасность</a></aside><div class="account-content">
-<section class="account-panel" id="profile"><div class="panel-heading"><div><span class="section-label">ЛИЧНЫЕ ДАННЫЕ</span><h2>Профиль</h2></div></div><form id="profileForm" class="profile-form"><label>Имя и фамилия<input id="fullName" minlength="2" maxlength="120" required></label><label>Email<input id="email" type="email" disabled></label><label>Роль<input id="role" disabled></label><button class="primary-button" type="submit">Сохранить изменения</button></form></section>
+<section class="account-panel" id="profile"><div class="panel-heading"><div><span class="section-label">ЛИЧНЫЕ ДАННЫЕ</span><h2>Профиль</h2></div></div><form id="profileForm" class="profile-form"><label>Имя и фамилия<input id="fullName" minlength="2" maxlength="120" required></label><label>Email<input id="email" type="email" disabled></label><label>Роль<input id="role" disabled></label>
+<label>Адрес доставки<input id="address" maxlength="300" placeholder="Укажите улицу, дом, город"></label>
+<button id="findAddressOnMap" class="secondary-button address-search-button" type="button">Найти адрес на карте</button><small class="address-help">Поиск адреса: OpenStreetMap Nominatim. Карта: © OpenStreetMap contributors.</small>
+<div class="address-help">Введите адрес вручную или выберите точку на карте. Координаты сохранятся вместе с адресом.</div>
+<div id="addressMap" class="address-map" aria-label="Карта выбора адреса"></div><p id="addressMapStatus" class="address-map-status" role="status">Загружаем карту…</p>
+<input id="addressLatitude" type="hidden"><input id="addressLongitude" type="hidden">
+<button class="primary-button" type="submit">Сохранить изменения</button></form>
+<form id="avatarForm" class="avatar-form"><label>Фотография профиля<input id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp" required></label><button class="secondary-button" type="submit">Загрузить аватар</button><small>JPG, PNG или WebP, до 3 МБ. Фото хранится на сервере и привязано к вашему аккаунту.</small></form></section>
 <section class="account-panel" id="orders"><div class="panel-heading"><div><span class="section-label">ИСТОРИЯ</span><h2>Мои заказы</h2></div></div><div id="ordersList" class="stack-list"><p class="muted">Загрузка…</p></div></section>
 <section class="account-panel" id="purchases"><div class="panel-heading"><div><span class="section-label">ВАШИ ТОВАРЫ</span><h2>Покупки</h2></div></div><div id="purchasesList" class="item-grid"><p class="muted">Загрузка…</p></div></section>
 <section class="account-panel" id="favorites"><div class="panel-heading"><div><span class="section-label">СОХРАНЁННОЕ</span><h2>Избранное</h2></div></div><div id="favoritesList" class="item-grid"><p class="muted">Загрузка…</p></div></section>
