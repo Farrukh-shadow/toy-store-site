@@ -488,3 +488,6 @@ $RECYCLE.BIN/
 
 # локальные настройки с паролем БД и ключом JWT (шаблон: server/appsettings.Development.example.json)
 server/appsettings.Development.json
+
+# User-uploaded profile photos (stored on the server, not committed to Git)
+/server/wwwroot/uploads/
