@@ -301,7 +301,7 @@ function updateProductHeader() {
     const adminPanel = productPageEl('adminPanelLink');
 
     if (account) {
-        account.hidden = false;
+        account.hidden = role === 'manager';
         account.textContent = role === 'guest'
             ? '♙ Войти'
             : '♙ ' + (localStorage.getItem('fullName') || 'Личный кабинет');
