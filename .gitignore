@@ -491,3 +491,6 @@ server/appsettings.Development.json
 
 # User-uploaded profile photos (stored on the server, not committed to Git)
 /server/wwwroot/uploads/
+
+# Local secrets and developer-only connection settings
+/server/appsettings.Development.json
