@@ -141,7 +141,7 @@
         const data = await api('/orders?page=1&pageSize=50');
         const items = data.items || [];
         $('ordersCount').textContent = data.total ?? items.length;
-        $('ordersList').innerHTML = items.length ? items.map(o => '<article class="order-card"><div class="order-top"><div><h3>Заказ №' + o.id + '</h3><p>' + esc(date(o.createdAt)) + '</p></div><span class="status-pill">' + esc(o.status?.name || 'Без статуса') + '</span></div><p>Пункт выдачи: ' + esc(o.pickupPoint?.name || '—') + ' · ' + esc(o.pickupPoint?.address || '') + '</p><div class="order-items">' + (o.items || []).map(i => esc(i.name) + ' × ' + i.quantity + ' — ' + price(i.sum)).join('<br>') + '<br><b>Итого: ' + price(o.total) + '</b></div></article>').join('') : empty('Заказов пока нет.');
+        $('ordersList').innerHTML = items.length ? items.map(o => '<article class="order-card"><div class="order-top"><div><h3>Заказ №' + o.id + '</h3><p>' + esc(date(o.createdAt)) + '</p></div><span class="status-pill">' + esc(o.status?.name || 'Без статуса') + '</span></div><p>Адрес доставки: ' + esc(o.deliveryAddress || o.pickupPoint?.address || o.pickupPoint?.name || '—') + '</p><div class="order-items">' + (o.items || []).map(i => esc(i.name) + ' × ' + i.quantity + ' — ' + price(i.sum)).join('<br>') + '<br><b>Итого: ' + price(o.total) + '</b></div></article>').join('') : empty('Заказов пока нет.');
     }
     async function loadPurchases() {
         const items = await api('/account/purchases');
