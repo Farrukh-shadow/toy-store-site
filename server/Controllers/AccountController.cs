@@ -8,9 +8,9 @@ using ToyStore.Api.Models;
 namespace ToyStore.Api.Controllers;
 
 [ApiController, Route("api/account"), Authorize]
-public class AccountController(ToyStoreContext db) : ControllerBase
+public class AccountController(ToyStoreContext db, IWebHostEnvironment env) : ControllerBase
 {
-    public record UpdateProfileDto(string FullName);
+    public record UpdateProfileDto(string FullName, string? Address = null, decimal? AddressLatitude = null, decimal? AddressLongitude = null);
     public record ChangePasswordDto(string CurrentPassword, string NewPassword);
     public record CreateReviewDto(int ProductId, int Rating, string? Text);
     public record UpdateReviewDto(int Rating, string? Text);
@@ -28,6 +28,10 @@ public class AccountController(ToyStoreContext db) : ControllerBase
                 u.Id,
                 u.Email,
                 u.FullName,
+                u.AvatarUrl,
+                u.Address,
+                u.AddressLatitude,
+                u.AddressLongitude,
                 RoleId = u.RoleId,
                 Role = u.Role.Name,
                 u.CreatedAt,
@@ -53,9 +57,68 @@ public class AccountController(ToyStoreContext db) : ControllerBase
         if (user == null)
             return NotFound(new { error = "Пользователь не найден" });
 
+        var address = d.Address?.Trim();
+        if (address is { Length: > 300 })
+            return BadRequest(new { error = "Адрес не должен превышать 300 символов" });
+        if ((d.AddressLatitude.HasValue && !d.AddressLongitude.HasValue) ||
+            (!d.AddressLatitude.HasValue && d.AddressLongitude.HasValue) ||
+            (d.AddressLatitude is < -90 or > 90) ||
+            (d.AddressLongitude is < -180 or > 180))
+            return BadRequest(new { error = "Некорректные координаты адреса" });
+
         user.FullName = fullName;
+        user.Address = string.IsNullOrWhiteSpace(address) ? null : address;
+        user.AddressLatitude = d.AddressLatitude;
+        user.AddressLongitude = d.AddressLongitude;
         await db.SaveChangesAsync();
-        return Ok(new { id = user.Id, email = user.Email, fullName = user.FullName });
+        return Ok(new { id = user.Id, email = user.Email, fullName = user.FullName,
+            avatarUrl = user.AvatarUrl, address = user.Address,
+            addressLatitude = user.AddressLatitude, addressLongitude = user.AddressLongitude });
+    }
+
+    [HttpPost("avatar")]
+    [RequestSizeLimit(3 * 1024 * 1024)]
+    public async Task<IActionResult> UploadAvatar(IFormFile? file)
+    {
+        if (file == null || file.Length == 0)
+            return BadRequest(new { error = "Выберите изображение" });
+        if (file.Length > 3 * 1024 * 1024)
+            return BadRequest(new { error = "Размер изображения не должен превышать 3 МБ" });
+
+        var extension = file.ContentType.ToLowerInvariant() switch
+        {
+            "image/jpeg" => ".jpg",
+            "image/png" => ".png",
+            "image/webp" => ".webp",
+            _ => null
+        };
+        if (extension == null)
+            return BadRequest(new { error = "Поддерживаются только JPG, PNG и WebP" });
+
+        var user = await db.Users.FindAsync(User.GetUserId());
+        if (user == null)
+            return NotFound(new { error = "Пользователь не найден" });
+
+        var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+        var folder = Path.Combine(webRoot, "uploads", "avatars");
+        Directory.CreateDirectory(folder);
+        var fileName = $"{user.Id}_{Guid.NewGuid():N}{extension}";
+        var fullPath = Path.Combine(folder, fileName);
+        await using (var stream = System.IO.File.Create(fullPath))
+            await file.CopyToAsync(stream);
+
+        var oldUrl = user.AvatarUrl;
+        user.AvatarUrl = "/uploads/avatars/" + fileName;
+        await db.SaveChangesAsync();
+
+        if (!string.IsNullOrWhiteSpace(oldUrl) && oldUrl.StartsWith("/uploads/avatars/", StringComparison.Ordinal))
+        {
+            var oldPath = Path.Combine(webRoot, oldUrl.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+            if (System.IO.File.Exists(oldPath) && !string.Equals(oldPath, fullPath, StringComparison.Ordinal))
+                System.IO.File.Delete(oldPath);
+        }
+
+        return Ok(new { avatarUrl = user.AvatarUrl });
     }
 
     [HttpPost("change-password")]
