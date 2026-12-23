@@ -30,7 +30,8 @@ CREATE TABLE IF NOT EXISTS users (
     address       VARCHAR(300),
     address_latitude  NUMERIC(10, 7),
     address_longitude NUMERIC(10, 7),
-    wallet_balance NUMERIC(12, 2) NOT NULL DEFAULT 0 CHECK (wallet_balance >= 0)
+    wallet_balance NUMERIC(12, 2) NOT NULL DEFAULT 0,
+    CONSTRAINT users_wallet_balance_nonnegative CHECK (wallet_balance >= 0)
 );
 
 -- Keep an existing users table compatible with the profile features.
@@ -39,6 +40,13 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS address VARCHAR(300);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS address_latitude NUMERIC(10, 7);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS address_longitude NUMERIC(10, 7);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS wallet_balance NUMERIC(12, 2) NOT NULL DEFAULT 0;
+
+DO $
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'users_wallet_balance_nonnegative') THEN
+        ALTER TABLE users ADD CONSTRAINT users_wallet_balance_nonnegative CHECK (wallet_balance >= 0);
+    END IF;
+END $;
 
 -- ---------------------------------------------------------------------------
 -- Каталог товаров
