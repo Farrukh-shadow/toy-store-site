@@ -45,7 +45,7 @@ function updateHeader() {
         logoutLink.onclick = event => { event.preventDefault(); logout(); };
     }
     if (account) {
-        account.hidden = role === 'manager';
+        account.hidden = role === 'guest';
         account.textContent = role === 'guest'
             ? '♙ Войти'
             : '♙ ' + (localStorage.getItem('fullName') || 'Личный кабинет');
