@@ -20,8 +20,30 @@
 
     function requireClient() {
         if (!localStorage.getItem('token')) { location.href = 'login.html?mode=login'; return false; }
-        if (!['client','admin'].includes(getRole())) { location.href = getRole() === 'manager' ? 'manager-orders.html' : 'login.html?mode=login'; return false; }
+        if (!['client','manager','admin'].includes(getRole())) { location.href = 'login.html?mode=login'; return false; }
         return true;
+    }
+
+    function configureAccountSections() {
+        const isManager = getRole() === 'manager';
+        const customerSections = ['orders', 'purchases', 'favorites', 'reviews'];
+        customerSections.forEach(id => {
+            const panel = $(id);
+            const link = document.querySelector('.account-menu a[href="#' + id + '"]');
+            if (panel) {
+                panel.hidden = isManager;
+                panel.style.display = isManager ? 'none' : '';
+            }
+            if (link) {
+                link.hidden = isManager;
+                link.style.display = isManager ? 'none' : '';
+            }
+        });
+        const stats = $('stats');
+        if (stats) {
+            stats.hidden = isManager;
+            stats.style.display = isManager ? 'none' : '';
+        }
     }
     function renderAvatar(url, fullName) {
         const node = $('avatar');
@@ -259,16 +281,22 @@
     async function init() {
         if (!requireClient()) return;
         updateAccountNavigation();
+        configureAccountSections();
 
         const mapPromise = ensureLeaflet();
+        const isManager = getRole() === 'manager';
 
-        const sections = [
-            ['профиль', loadProfile],
-            ['заказы', loadOrders],
-            ['покупки', loadPurchases],
-            ['избранное', loadFavorites],
-            ['отзывы', loadReviews]
-        ];
+        // Менеджер управляет только собственным профилем и безопасностью.
+        // Заказы всех клиентов остаются в manager-orders.html и не подмешиваются в личный кабинет.
+        const sections = isManager
+            ? [['профиль', loadProfile]]
+            : [
+                ['профиль', loadProfile],
+                ['заказы', loadOrders],
+                ['покупки', loadPurchases],
+                ['избранное', loadFavorites],
+                ['отзывы', loadReviews]
+            ];
         const failures = [];
         await Promise.all(sections.map(async ([name, load]) => {
             try { await load(); }
