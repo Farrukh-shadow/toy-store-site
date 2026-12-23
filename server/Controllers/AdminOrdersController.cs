@@ -13,7 +13,7 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
 {
     public record OrderLineDto(int ProductId, int Quantity);
     public record CreateOrderForUserDto(int UserId, int? PickupPointId, List<OrderLineDto>? Items);
-    public record UpdateOrderDto(int? PickupPointId, string? DeliveryAddress = null, decimal? DeliveryLatitude = null, decimal? DeliveryLongitude = null);
+    public record UpdateOrderDto(int? PickupPointId, string? DeliveryAddress = null, decimal? DeliveryLatitude = null, decimal? DeliveryLongitude = null, List<OrderLineDto>? Items = null);
 
     // Создаёт заказ от имени пользователя (резервирует товар на складах). Ответ: { "id": ... }
     [HttpPost]
@@ -100,7 +100,8 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
     [HttpPut("{id:int}")]
     public async Task<IActionResult> Update(int id, UpdateOrderDto d)
     {
-        var order = await db.Orders.FindAsync(id);
+        var order = await db.Orders.Include(o => o.OrderItems).Include(o => o.Status)
+            .FirstOrDefaultAsync(o => o.Id == id);
         if (order == null) return NotFound(new { error = "Заказ не найден" });
 
         if (d.PickupPointId.HasValue)
@@ -129,7 +130,68 @@ public class AdminOrdersController(ToyStoreContext db) : ControllerBase
             order.DeliveryLongitude = d.DeliveryLongitude;
         }
 
-        await db.SaveChangesAsync();
+        if (d.Items != null)
+        {
+            if (d.Items.Count == 0)
+                return BadRequest(new { error = "В заказе должна остаться хотя бы одна позиция" });
+            if (d.Items.Any(i => i.Quantity < 1 || i.Quantity > 9999))
+                return BadRequest(new { error = "Количество товара должно быть от 1 до 9999" });
+            if (d.Items.Select(i => i.ProductId).Distinct().Count() != d.Items.Count)
+                return BadRequest(new { error = "Один товар указан несколько раз" });
+            if (OrderStatusNames.IsCancelled(order.Status.Name) || OrderStatusNames.IsDelivered(order.Status.Name))
+                return Conflict(new { error = "Состав отменённого или выданного заказа менять нельзя" });
+
+            var productIds = d.Items.Select(i => i.ProductId).ToList();
+            var products = await db.Products.Include(p => p.Stocks)
+                .Where(p => productIds.Contains(p.Id)).ToListAsync();
+            if (products.Count != productIds.Count)
+                return BadRequest(new { error = "Один из товаров не найден" });
+
+            await using var tx = await db.Database.BeginTransactionAsync();
+            await StockOperations.ReleaseReservedAsync(db, order.OrderItems);
+            foreach (var line in d.Items)
+            {
+                var product = products.First(p => p.Id == line.ProductId);
+                var available = product.Stocks.Sum(st => st.Quantity - st.Reserved);
+                if (line.Quantity > available)
+                    return Conflict(new { error = $"Недостаточно товара «{product.Name}» (доступно {available})" });
+            }
+
+            foreach (var line in d.Items)
+            {
+                var product = products.First(p => p.Id == line.ProductId);
+                var remaining = line.Quantity;
+                foreach (var stock in product.Stocks.OrderBy(st => st.WarehouseId))
+                {
+                    if (remaining <= 0) break;
+                    var free = stock.Quantity - stock.Reserved;
+                    if (free <= 0) continue;
+                    var reserved = Math.Min(free, remaining);
+                    stock.Reserved += reserved;
+                    remaining -= reserved;
+                }
+            }
+
+            db.OrderItems.RemoveRange(order.OrderItems.ToList());
+            order.OrderItems.Clear();
+            foreach (var line in d.Items)
+            {
+                var product = products.First(p => p.Id == line.ProductId);
+                order.OrderItems.Add(new OrderItem
+                {
+                    OrderId = order.Id,
+                    ProductId = product.Id,
+                    Quantity = line.Quantity,
+                    Price = Pricing.FinalPrice(product.RetailPrice, product.DiscountPercent)
+                });
+            }
+            await db.SaveChangesAsync();
+            await tx.CommitAsync();
+        }
+        else
+        {
+            await db.SaveChangesAsync();
+        }
         return Ok(new { id = order.Id, pickupPointId = order.PickupPointId, deliveryAddress = order.DeliveryAddress });
     }
 
