@@ -1,8 +1,93 @@
 (() => {
- const key='scp-toy-store-theme', root=document.documentElement;
- const saved=localStorage.getItem(key);
- root.dataset.theme=saved==='dark'||saved==='light'?saved:'light';
- function label(){const b=document.getElementById('themeToggle');if(!b)return;const dark=root.dataset.theme==='dark';b.textContent=dark?'☀ Светлая тема':'☾ Тёмная тема';b.setAttribute('aria-label',dark?'Включить светлую тему':'Включить тёмную тему');b.setAttribute('aria-pressed',String(dark));}
- function init(){const host=document.querySelector('.header-actions')||document.querySelector('.header-main')||document.querySelector('.welcome-screen');if(!host||document.getElementById('themeToggle'))return;const b=document.createElement('button');b.type='button';b.id='themeToggle';b.className='theme-toggle';b.addEventListener('click',()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';localStorage.setItem(key,root.dataset.theme);label();});host.appendChild(b);label();}
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+    'use strict';
+
+    const storageKey = 'scp-toy-store-theme';
+    const root = document.documentElement;
+    const validThemes = ['light', 'dark'];
+
+    function readSavedTheme() {
+        try {
+            const saved = window.localStorage.getItem(storageKey);
+            return validThemes.includes(saved) ? saved : 'light';
+        } catch {
+            // При отключённом или недоступном localStorage сайт всё равно должен работать.
+            return 'light';
+        }
+    }
+
+    function updateToggleLabel() {
+        const button = document.getElementById('themeToggle');
+        if (!button) return;
+
+        const isDark = root.dataset.theme === 'dark';
+        button.textContent = isDark ? '☀ Светлая тема' : '☾ Тёмная тема';
+        button.setAttribute('aria-label', isDark ? 'Включить светлую тему' : 'Включить тёмную тему');
+        button.setAttribute('aria-pressed', String(isDark));
+        button.title = isDark ? 'Переключить на светлую тему' : 'Переключить на тёмную тему';
+    }
+
+    function applyTheme(theme, save = false) {
+        const nextTheme = validThemes.includes(theme) ? theme : 'light';
+
+        root.dataset.theme = nextTheme;
+        root.style.colorScheme = nextTheme;
+
+        if (save) {
+            try {
+                window.localStorage.setItem(storageKey, nextTheme);
+            } catch {
+                // Текущая страница всё равно переключится, даже если сохранение недоступно.
+            }
+        }
+
+        const themeColor = document.querySelector('meta[name="theme-color"]');
+        if (themeColor) {
+            themeColor.setAttribute('content', nextTheme === 'dark' ? '#17181d' : '#ffffff');
+        }
+
+        updateToggleLabel();
+    }
+
+    function createToggle() {
+        if (document.getElementById('themeToggle')) {
+            updateToggleLabel();
+            return;
+        }
+
+        const host = document.querySelector('.header-actions')
+            || document.querySelector('.header-main')
+            || document.querySelector('.welcome-screen');
+
+        if (!host) return;
+
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.id = 'themeToggle';
+        button.className = 'theme-toggle';
+        button.addEventListener('click', () => {
+            const nextTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+            applyTheme(nextTheme, true);
+        });
+
+        host.appendChild(button);
+        updateToggleLabel();
+    }
+
+    function initialize() {
+        applyTheme(readSavedTheme());
+        createToggle();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initialize, { once: true });
+    } else {
+        initialize();
+    }
+
+    // Синхронизируем выбранную тему между открытыми вкладками сайта.
+    window.addEventListener('storage', (event) => {
+        if (event.key === storageKey || event.key === null) {
+            applyTheme(readSavedTheme());
+        }
+    });
 })();

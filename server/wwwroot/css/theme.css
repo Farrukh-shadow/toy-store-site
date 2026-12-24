@@ -70,3 +70,272 @@ body{background:var(--page-bg);color:var(--text);transition:background .2s,color
 
 /* На стартовой странице нет обычной шапки — закрепляем переключатель в углу. */
 .welcome-screen #themeToggle{position:fixed;top:18px;right:18px;z-index:1000}
+
+
+/* Полная поддержка тёмной темы для всех страниц SCP Toy Store.
+   Ранее часть компонентов сохраняла жёстко заданные белые фоны и тёмный текст. */
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --page-bg: #17181d;
+    --background: #17181d;
+    --surface: #22242b;
+    --surface-soft: #2b2e37;
+    --soft: #2b2e37;
+    --text: #f0f1f4;
+    --dark: #f0f1f4;
+    --muted: #a9adba;
+    --border: #3a3d47;
+    --line: #3a3d47;
+}
+
+:root[data-theme="dark"] body {
+    background-color: var(--page-bg);
+    color: var(--text);
+    background-image: none;
+}
+
+/* Шапка, навигация и общие поверхности */
+:root[data-theme="dark"] .header,
+:root[data-theme="dark"] .account-panel,
+:root[data-theme="dark"] .wallet-section,
+:root[data-theme="dark"] .cart-items-panel,
+:root[data-theme="dark"] .cart-summary,
+:root[data-theme="dark"] .orders-panel,
+:root[data-theme="dark"] .admin-section,
+:root[data-theme="dark"] .product-info-panel,
+:root[data-theme="dark"] .similar-panel,
+:root[data-theme="dark"] .reviews-panel,
+:root[data-theme="dark"] .auth-content,
+:root[data-theme="dark"] .product-message {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+}
+
+:root[data-theme="dark"] .navigation,
+:root[data-theme="dark"] .header {
+    border-color: var(--line) !important;
+}
+
+:root[data-theme="dark"] .hero {
+    background: #292c36 !important;
+}
+
+:root[data-theme="dark"] .hero h1,
+:root[data-theme="dark"] .section-heading h2,
+:root[data-theme="dark"] .product-name,
+:root[data-theme="dark"] .product-info-panel h1,
+:root[data-theme="dark"] .product-current-price,
+:root[data-theme="dark"] .product-attributes dd,
+:root[data-theme="dark"] .product-attributes-block h2,
+:root[data-theme="dark"] .warehouse-block h2,
+:root[data-theme="dark"] .similar-panel h2,
+:root[data-theme="dark"] .similar-card-name,
+:root[data-theme="dark"] .similar-card-price,
+:root[data-theme="dark"] .reviews-heading h2,
+:root[data-theme="dark"] .review-author,
+:root[data-theme="dark"] .review-form-placeholder h3,
+:root[data-theme="dark"] .welcome-panel h1,
+:root[data-theme="dark"] .auth-title h1 {
+    color: var(--text) !important;
+}
+
+:root[data-theme="dark"] .hero p,
+:root[data-theme="dark"] .product-description,
+:root[data-theme="dark"] .warehouse-row,
+:root[data-theme="dark"] .review-text,
+:root[data-theme="dark"] .auth-field span,
+:root[data-theme="dark"] .auth-toggle,
+:root[data-theme="dark"] .guest-link,
+:root[data-theme="dark"] .welcome-panel p {
+    color: #c4c7d1 !important;
+}
+
+/* Каталог и карточки товаров */
+:root[data-theme="dark"] .category-card,
+:root[data-theme="dark"] .product-card,
+:root[data-theme="dark"] .product-image,
+:root[data-theme="dark"] .product-main-image,
+:root[data-theme="dark"] .product-thumbnail,
+:root[data-theme="dark"] .similar-card,
+:root[data-theme="dark"] .similar-card-image,
+:root[data-theme="dark"] .review-card,
+:root[data-theme="dark"] .product-review-form,
+:root[data-theme="dark"] .product-review-form select,
+:root[data-theme="dark"] .product-review-form textarea {
+    background: var(--surface-soft) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+}
+
+:root[data-theme="dark"] .category-card:hover,
+:root[data-theme="dark"] .product-thumbnail:hover,
+:root[data-theme="dark"] .product-thumbnail.active {
+    background: #343844 !important;
+}
+
+:root[data-theme="dark"] .product-meta,
+:root[data-theme="dark"] .product-description,
+:root[data-theme="dark"] .product-category,
+:root[data-theme="dark"] .product-attributes dt,
+:root[data-theme="dark"] .product-old-price,
+:root[data-theme="dark"] .review-date,
+:root[data-theme="dark"] .review-form-hint {
+    color: var(--muted) !important;
+}
+
+/* Поля ввода на всех страницах */
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="submit"]):not([type="button"]),
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] .search {
+    background-color: var(--surface-soft) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+}
+
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+    color: #9298a7 !important;
+}
+
+:root[data-theme="dark"] input[type="file"] {
+    background: var(--surface-soft) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+}
+
+/* Личный кабинет, профиль, заказы и кошелёк */
+:root[data-theme="dark"] .account-stats article,
+:root[data-theme="dark"] .account-menu,
+:root[data-theme="dark"] .review-form,
+:root[data-theme="dark"] .order-card,
+:root[data-theme="dark"] .product-mini,
+:root[data-theme="dark"] .empty-state,
+:root[data-theme="dark"] .wallet-empty,
+:root[data-theme="dark"] .order-details,
+:root[data-theme="dark"] .address-map-details,
+:root[data-theme="dark"] .address-map-details > summary,
+:root[data-theme="dark"] .delivery-address-box,
+:root[data-theme="dark"] .wallet-cart-box,
+:root[data-theme="dark"] .admin-tabs,
+:root[data-theme="dark"] .admin-filters,
+:root[data-theme="dark"] .order-filters,
+:root[data-theme="dark"] .admin-editor,
+:root[data-theme="dark"] .admin-table-wrap,
+:root[data-theme="dark"] .orders-list .order-row {
+    background: var(--surface-soft) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+}
+
+:root[data-theme="dark"] .account-menu a:hover,
+:root[data-theme="dark"] .account-menu a.selected,
+:root[data-theme="dark"] .admin-tabs button.active,
+:root[data-theme="dark"] .admin-table th,
+:root[data-theme="dark"] .admin-table tbody tr:hover {
+    background: #343844 !important;
+    color: var(--text) !important;
+}
+
+:root[data-theme="dark"] .account-menu a,
+:root[data-theme="dark"] .admin-tabs button,
+:root[data-theme="dark"] .admin-table th,
+:root[data-theme="dark"] .admin-table td,
+:root[data-theme="dark"] .admin-table tbody tr,
+:root[data-theme="dark"] .order-bottom,
+:root[data-theme="dark"] .order-address strong {
+    color: var(--text) !important;
+}
+
+:root[data-theme="dark"] .account-menu a:hover,
+:root[data-theme="dark"] .account-menu a.selected {
+    color: var(--accent) !important;
+}
+
+:root[data-theme="dark"] .wallet-topup-button {
+    background: #342a30 !important;
+    color: #ffb8bd !important;
+    border-color: #624047 !important;
+}
+
+:root[data-theme="dark"] .wallet-topup-button:hover {
+    background: #423139 !important;
+}
+
+:root[data-theme="dark"] .wallet-dialog,
+:root[data-theme="dark"] .wallet-dialog-panel {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+}
+
+:root[data-theme="dark"] .wallet-dialog-warning {
+    background: #423923 !important;
+    color: #f2d69a !important;
+}
+
+/* Корзина, административная панель и рабочее место менеджера */
+:root[data-theme="dark"] .cart-item,
+:root[data-theme="dark"] .order-row,
+:root[data-theme="dark"] .orders-panel,
+:root[data-theme="dark"] .admin-table,
+:root[data-theme="dark"] .admin-table td,
+:root[data-theme="dark"] .delivery-address-box,
+:root[data-theme="dark"] .cart-summary .summary-line {
+    border-color: var(--line) !important;
+}
+
+:root[data-theme="dark"] .quantity-save,
+:root[data-theme="dark"] .remove-cart-item,
+:root[data-theme="dark"] .refresh-button,
+:root[data-theme="dark"] .clear-button,
+:root[data-theme="dark"] .details-button,
+:root[data-theme="dark"] .admin-secondary,
+:root[data-theme="dark"] .admin-small,
+:root[data-theme="dark"] .table-select,
+:root[data-theme="dark"] .pagination button,
+:root[data-theme="dark"] .remove-button,
+:root[data-theme="dark"] .secondary-button {
+    background: var(--surface-soft) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+}
+
+/* Страница входа и приветственный экран */
+:root[data-theme="dark"] .auth-screen {
+    color: var(--text);
+}
+
+:root[data-theme="dark"] .welcome-panel {
+    background: rgba(34, 36, 43, .96) !important;
+    border-color: var(--line) !important;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .22);
+}
+
+:root[data-theme="dark"] .welcome-button {
+    background: var(--accent) !important;
+    color: #fff !important;
+}
+
+:root[data-theme="dark"] .welcome-button:hover {
+    background: var(--accent-hover) !important;
+}
+
+/* Карта остаётся читаемой, а её контейнер соответствует выбранной теме. */
+:root[data-theme="dark"] .address-map {
+    background: #252a33 !important;
+    border-color: var(--line) !important;
+}
+
+/* Переключатель всегда остаётся контрастным и доступным с клавиатуры. */
+.theme-toggle:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+:root[data-theme="dark"] .theme-toggle {
+    background: var(--surface) !important;
+    color: var(--text) !important;
+    border-color: var(--line) !important;
+}
