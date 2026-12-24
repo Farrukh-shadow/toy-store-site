@@ -149,6 +149,65 @@ async function loadBrands() {
     }
 }
 
+// Избранные товары хранятся в этом браузере.
+function getFavoriteIds() {
+    try {
+        const ids = JSON.parse(localStorage.getItem('favoriteProducts'));
+        return Array.isArray(ids) ? ids.map(String) : [];
+    } catch {
+        return [];
+    }
+}
+
+function saveFavoriteIds(ids) {
+    try {
+        localStorage.setItem('favoriteProducts', JSON.stringify(ids));
+    } catch (error) {
+        console.warn('Не удалось сохранить избранное:', error);
+    }
+}
+
+function createFavoriteButton(product) {
+    const id = String(product.id);
+    const isFavorite = getFavoriteIds().includes(id);
+
+    const button = makeElement(
+        'button',
+        isFavorite ? 'favorite-button active' : 'favorite-button',
+        isFavorite ? '♥' : '♡'
+    );
+
+    button.type = 'button';
+    button.title = isFavorite ? 'Убрать из избранного' : 'Добавить в избранное';
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', String(isFavorite));
+
+    button.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+
+        const ids = getFavoriteIds();
+        const index = ids.indexOf(id);
+
+        if (index >= 0) {
+            ids.splice(index, 1);
+        } else {
+            ids.push(id);
+        }
+
+        saveFavoriteIds(ids);
+
+        const active = ids.includes(id);
+        button.textContent = active ? '♥' : '♡';
+        button.classList.toggle('active', active);
+        button.title = active ? 'Убрать из избранного' : 'Добавить в избранное';
+        button.setAttribute('aria-label', button.title);
+        button.setAttribute('aria-pressed', String(active));
+    });
+
+    return button;
+}
+
 // Создание карточки товара
 
 function createProductCard(product) {
@@ -199,6 +258,8 @@ function createProductCard(product) {
             )
         );
     }
+
+    imageBox.appendChild(createFavoriteButton(product));
 
     card.appendChild(imageBox);
 
