@@ -39,7 +39,7 @@
 <label>Скидка, %<input id="productDiscount" type="number" min="0" max="100" value="0" required></label>
 </div>
 <label class="wide-label">Описание<textarea id="productDescription" rows="3"></textarea></label>
-<div class="image-editor"><div><label>Изображение товара<input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label><button class="admin-secondary" type="button" id="uploadProductImage">Загрузить изображение</button><input id="productImageUrl" type="hidden"></div><img id="productImagePreview" alt="Предпросмотр изображения" hidden></div>
+<div class="image-editor"><div><label>Фотографии товара (до 12)<input id="productImageFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple></label><button class="admin-secondary" type="button" id="uploadProductImage">Загрузить фотографии</button><input id="productImageUrl" type="hidden"></div><img id="productImagePreview" alt="Предпросмотр изображения" hidden><div id="productImagePreviews" class="product-image-previews"></div></div>
 <label class="wide-label">Характеристики (по одной на строку: Название: Значение)<textarea id="productAttributes" rows="3" placeholder="Материал: Плюш&#10;Высота: 25 см"></textarea></label>
 <div class="stock-editor"><div class="editor-subheading"><b>Остатки на складах</b><button type="button" class="admin-secondary" id="addStockRow">+ Склад</button></div><div id="stockRows"></div></div>
 <div class="editor-actions"><button class="admin-primary" type="submit">Сохранить товар</button><button class="admin-secondary" type="button" id="cancelProductEditor">Отмена</button></div>

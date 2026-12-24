@@ -81,6 +81,14 @@ CREATE TABLE IF NOT EXISTS products (
     discount_percent INT NOT NULL DEFAULT 0 CHECK (discount_percent BETWEEN 0 AND 100)
 );
 
+CREATE TABLE IF NOT EXISTS product_images (
+    id SERIAL PRIMARY KEY,
+    product_id INT NOT NULL REFERENCES products (id) ON DELETE CASCADE,
+    image_url TEXT NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    UNIQUE (product_id, image_url)
+);
+
 CREATE TABLE IF NOT EXISTS product_attributes (
     id         SERIAL PRIMARY KEY,
     product_id INT NOT NULL REFERENCES products (id) ON DELETE CASCADE,
