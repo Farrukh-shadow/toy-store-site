@@ -7,11 +7,8 @@ let brandNamesById = new Map();
 
 const demoCategories = [
     { id: 1, name: 'Мягкие игрушки' },
-    { id: 2, name: 'Конструкторы' },
-    { id: 3, name: 'Машинки' },
-    { id: 4, name: 'Куклы' },
-    { id: 5, name: 'Развивающие игрушки' },
-    { id: 6, name: 'Настольные игры' }
+    { id: 2, name: 'Коллекционные фигурки' },
+    { id: 3, name: 'Аксессуары' }
 ];
 
 // Только демонстрационные товары для проверки дизайна.
@@ -67,11 +64,8 @@ function categoryEmoji(name) {
     const value = name.toLowerCase();
 
     if (value.includes('мягк')) return '🧸';
-    if (value.includes('конструкт')) return '🧩';
-    if (value.includes('машин')) return '🚗';
-    if (value.includes('кукл')) return '🎎';
-    if (value.includes('игр')) return '🎲';
-    if (value.includes('развив')) return '🧠';
+    if (value.includes('коллекцион')) return '🎎';
+    if (value.includes('аксессуар')) return '🎒';
 
     return '🎁';
 }
