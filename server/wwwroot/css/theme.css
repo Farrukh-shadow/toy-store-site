@@ -339,3 +339,322 @@ body{background:var(--page-bg);color:var(--text);transition:background .2s,color
     color: var(--text) !important;
     border-color: var(--line) !important;
 }
+
+
+
+/* ── SCP Toy Store · Winter 2027 seasonal layer ── */
+:root {
+    --winter-pine: #174f42;
+    --winter-pine-deep: #10392f;
+    --winter-berry: #bd3547;
+    --winter-gold: #d7b36a;
+    --winter-ice: #edf5f8;
+}
+
+.announcement {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    min-height: 34px;
+    padding: 9px 150px 9px 16px;
+    background: linear-gradient(105deg, #123f35 0%, #1c5a49 54%, #8e2c3b 100%);
+    color: #fff;
+    border-bottom: 1px solid rgba(215, 179, 106, .72);
+    letter-spacing: .12px;
+}
+
+.announcement::before {
+    content: "✦   ❄   ✧";
+    position: absolute;
+    top: 50%;
+    left: 22px;
+    transform: translateY(-50%);
+    color: rgba(255,255,255,.5);
+    font-size: 11px;
+    pointer-events: none;
+}
+
+.winter-season-badge {
+    position: absolute;
+    top: 50%;
+    right: clamp(12px, 3vw, 36px);
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border: 1px solid rgba(255,255,255,.35);
+    border-radius: 999px;
+    background: rgba(255,255,255,.12);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 1.15px;
+    white-space: nowrap;
+}
+
+.header {
+    position: relative;
+    border-bottom: 1px solid rgba(23, 79, 66, .16);
+    box-shadow: 0 7px 24px rgba(22, 53, 45, .055);
+}
+
+.header-main {
+    position: relative;
+}
+
+.logo {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    isolation: isolate;
+}
+
+.winter-santa-hat {
+    position: absolute;
+    z-index: 2;
+    top: -15px;
+    left: 12px;
+    display: block;
+    width: 26px;
+    height: 22px;
+    transform: rotate(-17deg);
+    pointer-events: none;
+}
+
+.winter-santa-hat::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    bottom: 6px;
+    width: 19px;
+    height: 15px;
+    border-radius: 80% 8% 0 0;
+    background: linear-gradient(145deg, #f34d57 0%, #c51f32 72%);
+    clip-path: polygon(0 100%, 100% 100%, 72% 0);
+    filter: drop-shadow(0 2px 2px rgba(40, 20, 20, .2));
+}
+
+.winter-santa-hat::after {
+    content: "";
+    position: absolute;
+    left: 1px;
+    bottom: 3px;
+    width: 25px;
+    height: 6px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fff 0%, #e8edf0 100%);
+    box-shadow: 0 1px 2px rgba(20, 30, 30, .18);
+}
+
+.winter-santa-pom {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 3px rgba(20, 30, 30, .25);
+}
+
+.winter-season-year {
+    display: inline-flex;
+    align-items: center;
+    margin-left: 7px;
+    padding: 3px 6px;
+    border: 1px solid rgba(189, 53, 71, .22);
+    border-radius: 5px;
+    background: rgba(189, 53, 71, .07);
+    color: var(--winter-berry);
+    font-size: 9px;
+    font-weight: 850;
+    line-height: 1;
+    letter-spacing: .7px;
+    vertical-align: middle;
+}
+
+.footer {
+    border-top: 2px solid rgba(215, 179, 106, .5);
+    background-image: linear-gradient(120deg, rgba(23,79,66,.08), transparent 55%);
+}
+
+.winter-season-chip {
+    width: fit-content;
+    margin: 0 auto 18px;
+    padding: 7px 12px;
+    border: 1px solid rgba(189, 53, 71, .24);
+    border-radius: 999px;
+    background: rgba(189, 53, 71, .07);
+    color: var(--winter-berry);
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: 1.25px;
+}
+
+.welcome-panel,
+.auth-content {
+    position: relative;
+}
+
+.winter-welcome-hat {
+    position: absolute;
+    top: -17px;
+    right: 12%;
+    width: 29px;
+    height: 22px;
+    transform: rotate(17deg);
+    pointer-events: none;
+}
+
+.winter-welcome-hat::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    bottom: 6px;
+    width: 21px;
+    height: 16px;
+    border-radius: 80% 8% 0 0;
+    background: linear-gradient(145deg, #f34d57, #bd2436);
+    clip-path: polygon(0 100%, 100% 100%, 72% 0);
+}
+
+.winter-welcome-hat::after {
+    content: "";
+    position: absolute;
+    left: 1px;
+    bottom: 3px;
+    width: 26px;
+    height: 6px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: 21px -15px 0 -1px #fff;
+}
+
+.winter-effects {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    overflow: hidden;
+    pointer-events: none;
+    contain: layout paint;
+}
+
+.winter-snow {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.winter-flake {
+    position: absolute;
+    top: -5vh;
+    display: block;
+    color: #8eb6c4;
+    font-size: var(--flake-size, 12px);
+    line-height: 1;
+    opacity: var(--flake-opacity, .55);
+    text-shadow: 0 1px 4px rgba(110, 150, 165, .16);
+    animation: winter-snowfall var(--flake-duration, 12s) linear var(--flake-delay, 0s) infinite;
+    will-change: transform;
+}
+
+.winter-snowman {
+    position: absolute;
+    top: -9vh;
+    right: clamp(22px, 8vw, 110px);
+    display: block;
+    font-size: clamp(28px, 3.2vw, 43px);
+    line-height: 1;
+    filter: drop-shadow(0 5px 5px rgba(30, 50, 60, .2));
+    animation: winter-snowman-drop 17s cubic-bezier(.42, 0, .58, 1) -5s infinite;
+    will-change: transform, opacity;
+}
+
+@keyframes winter-snowfall {
+    0% { transform: translate3d(0, -4vh, 0) rotate(0deg); }
+    100% { transform: translate3d(var(--flake-drift, 24px), 112vh, 0) rotate(240deg); }
+}
+
+@keyframes winter-snowman-drop {
+    0%, 5% { transform: translate3d(0, -8vh, 0) rotate(-22deg); opacity: 0; }
+    10% { opacity: .95; }
+    35% { transform: translate3d(-18px, 35vh, 0) rotate(95deg); opacity: .95; }
+    62% { transform: translate3d(20px, 68vh, 0) rotate(205deg); opacity: .95; }
+    82% { transform: translate3d(-8px, 94vh, 0) rotate(330deg); opacity: .95; }
+    91% { transform: translate3d(0, 98vh, 0) rotate(360deg) scale(1.08); opacity: .95; }
+    100% { transform: translate3d(8px, 112vh, 0) rotate(390deg); opacity: 0; }
+}
+
+/* Тёмная тема сохраняет новогодние акценты, но фон остаётся глубоким и спокойным. */
+:root[data-theme="dark"] .announcement {
+    background: linear-gradient(105deg, #0d2925 0%, #153e35 54%, #5b2633 100%);
+    border-bottom-color: rgba(215, 179, 106, .42);
+}
+
+:root[data-theme="dark"] .header {
+    border-bottom-color: rgba(215, 179, 106, .23);
+    box-shadow: 0 7px 26px rgba(0, 0, 0, .2);
+}
+
+:root[data-theme="dark"] .winter-season-year,
+:root[data-theme="dark"] .winter-season-chip {
+    background: rgba(189, 53, 71, .16);
+    border-color: rgba(245, 124, 137, .28);
+    color: #ffabb4;
+}
+
+:root[data-theme="dark"] .winter-flake {
+    color: #d1e8f0;
+    text-shadow: 0 1px 6px rgba(160, 210, 230, .25);
+}
+
+:root[data-theme="dark"] .footer {
+    background-image: linear-gradient(120deg, rgba(20, 90, 72, .18), transparent 55%);
+}
+
+@media (max-width: 760px) {
+    .announcement {
+        padding-right: 16px;
+    }
+
+    .announcement::before {
+        display: none;
+    }
+
+    .winter-season-badge {
+        position: static;
+        display: inline-flex;
+        margin-left: 7px;
+        transform: none;
+        font-size: 8px;
+        vertical-align: middle;
+    }
+
+    .winter-season-year {
+        margin-left: 4px;
+        font-size: 8px;
+    }
+
+    .winter-snowman {
+        right: 18px;
+        font-size: 29px;
+    }
+
+    .winter-flake:nth-child(3n) {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .winter-effects {
+        display: none;
+    }
+
+    .winter-santa-hat,
+    .winter-season-year,
+    .winter-season-chip {
+        animation: none !important;
+    }
+}
