@@ -151,7 +151,15 @@ function renderReviews(reviews, rating, reviewsCount) {
     const role = typeof getRole === 'function'
         ? getRole()
         : (localStorage.getItem('role') || 'guest');
+    const canReview = ['client', 'admin'].includes(role);
     productPageEl('reviewLoginLink').hidden = role !== 'guest';
+    productPageEl('productReviewForm').hidden = !canReview;
+    productPageEl('reviewFormHint').hidden = canReview;
+    if (role === 'manager') {
+        productPageEl('reviewFormHint').textContent = 'Отзывы могут оставлять покупатели.';
+    } else if (role === 'guest') {
+        productPageEl('reviewFormHint').textContent = 'Войдите в аккаунт, чтобы оставить отзыв о товаре.';
+    }
 }
 
 function renderSimilar(products, currentProduct) {
@@ -318,4 +326,30 @@ function updateProductHeader() {
 
 updateProductHeader();
 productPageEl('addToCartButton').addEventListener('click', addCurrentProductToCart);
+
+productPageEl('productReviewForm').addEventListener('submit', async event => {
+    event.preventDefault();
+
+    const submit = productPageEl('productReviewSubmit');
+    const message = productPageEl('productReviewMessage');
+    submit.disabled = true;
+    message.textContent = '';
+
+    try {
+        await api('/account/reviews', 'POST', {
+            productId,
+            rating: Number(productPageEl('productReviewRating').value),
+            text: productPageEl('productReviewText').value.trim()
+        });
+
+        productPageEl('productReviewForm').reset();
+        message.textContent = 'Спасибо! Ваш отзыв опубликован.';
+        await loadProductPage();
+    } catch (error) {
+        message.textContent = error.message || 'Не удалось опубликовать отзыв.';
+    } finally {
+        submit.disabled = false;
+    }
+});
+
 loadProductPage();
