@@ -647,3 +647,10 @@ main {
 .add-to-cart-button.added{background:#39845a}
 
 .product-card{cursor:pointer}
+/* Поиск рядом с товарами */
+
+.catalog-section > .search {
+    width: 100%;
+    max-width: 580px;
+    margin-bottom: 20px;
+}
