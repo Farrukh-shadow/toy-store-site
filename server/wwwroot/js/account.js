@@ -175,6 +175,13 @@
                 esc(date(item.createdAt)) + '</small></div><b class="' + (positive ? 'positive' : 'negative') + '">' +
                 sign + price(item.amount) + '</b></article>';
         }).join('');
+
+        const toggle = $('walletHistoryToggle');
+        const collapsed = items.length > 4;
+        host.classList.toggle('is-collapsed', collapsed);
+        toggle.hidden = !collapsed;
+        toggle.setAttribute('aria-expanded', 'false');
+        toggle.textContent = 'Показать все операции (' + items.length + ')';
     }
 
     async function loadProfile() {
@@ -186,7 +193,9 @@
         if (cardNumber) cardNumber.textContent = p.id ? 'SCP DEMO • ' + String(p.id).padStart(6, '0') : 'SCP DEMO';
         $('fullName').value = p.fullName || '';
         $('email').value = p.email || '';
-        $('role').value = p.role || getRole();
+        const roleLabels = { client: 'Покупатель', manager: 'Менеджер', admin: 'Администратор' };
+        const role = String(p.role || getRole()).toLowerCase();
+        $('roleBadge').textContent = roleLabels[role] || 'Пользователь';
         renderAvatar(p.avatarUrl, p.fullName);
         $('address').value = p.address || '';
         $('addressLatitude').value = p.addressLatitude ?? '';
@@ -201,7 +210,19 @@
         const data = await api('/orders?page=1&pageSize=50');
         const items = data.items || [];
         $('ordersCount').textContent = data.total ?? items.length;
-        $('ordersList').innerHTML = items.length ? items.map(o => '<article class="order-card"><div class="order-top"><div><h3>Заказ №' + o.id + '</h3><p>' + esc(date(o.createdAt)) + '</p></div><span class="status-pill">' + esc(o.status?.name || 'Без статуса') + '</span></div><p>Адрес доставки: ' + esc(o.deliveryAddress || o.pickupPoint?.address || o.pickupPoint?.name || '—') + '</p><div class="order-items">' + (o.items || []).map(i => esc(i.name) + ' × ' + i.quantity + ' — ' + price(i.sum)).join('<br>') + '<br><b>Итого: ' + price(o.total) + '</b></div></article>').join('') : empty('Заказов пока нет.');
+        $('ordersList').innerHTML = items.length ? items.map(o => {
+            const lines = o.items || [];
+            const itemRows = lines.map(i => '<li><span>' + esc(i.name) + ' × ' + Number(i.quantity || 0) +
+                '</span><b>' + price(i.sum) + '</b></li>').join('');
+            const address = o.deliveryAddress || o.pickupPoint?.address || o.pickupPoint?.name || '—';
+            return '<article class="order-card">' +
+                '<div class="order-top"><div><h3>Заказ №' + o.id + '</h3><p>' + esc(date(o.createdAt)) + '</p></div>' +
+                '<span class="status-pill">' + esc(o.status?.name || 'Без статуса') + '</span></div>' +
+                '<p class="order-address"><strong>Доставка:</strong> ' + esc(address) + '</p>' +
+                '<div class="order-bottom"><strong>Итого: ' + price(o.total) + '</strong></div>' +
+                '<details class="order-lines"><summary>Состав заказа · ' + lines.length + ' позиций</summary>' +
+                '<ul class="order-items">' + itemRows + '</ul></details></article>';
+        }).join('') : empty('Заказов пока нет.');
     }
     async function loadPurchases() {
         const items = await api('/account/purchases');
@@ -216,7 +237,7 @@
     async function loadReviews() {
         reviews = await api('/account/reviews');
         $('reviewsCount').textContent = reviews.length;
-        $('reviewsList').innerHTML = reviews.length ? reviews.map(r => '<article class="review-card"><div class="review-top"><div><h3>' + esc(r.productName || ('Товар #' + r.productId)) + '</h3><p>' + esc(date(r.createdAt)) + '</p></div><b>' + '★'.repeat(Math.max(0,Math.min(5,r.rating))) + '</b></div><p>' + esc(r.text || 'Без комментария') + '</p><div class="review-actions"><button class="secondary-button" data-review-edit="' + r.id + '">Изменить</button> <button class="remove-button" data-review-delete="' + r.id + '">Удалить</button></div></article>').join('') : empty('Вы ещё не оставляли отзывы.');
+        $('reviewsList').innerHTML = reviews.length ? reviews.map(r => '<article class="review-card"><div class="review-top"><div><h3><a class="review-product-link" href="product.html?id=' + encodeURIComponent(r.productId) + '">' + esc(r.productName || ('Товар #' + r.productId)) + '</a></h3><p>' + esc(date(r.createdAt)) + '</p></div><b>' + '★'.repeat(Math.max(0,Math.min(5,r.rating))) + '</b></div><p>' + esc(r.text || 'Без комментария') + '</p><div class="review-actions"><button class="secondary-button" data-review-edit="' + r.id + '">Изменить</button> <button class="remove-button" data-review-delete="' + r.id + '">Удалить</button></div></article>').join('') : empty('Вы ещё не оставляли отзывы.');
     }
     $('address').addEventListener('input', () => {
         $('addressLatitude').value = '';
@@ -226,6 +247,12 @@
             addressMarker = null;
         }
         showMapStatus('Адрес изменён вручную. Нажмите «Найти адрес на карте» или выберите новую точку, чтобы сохранить актуальные координаты.');
+    });
+
+    $('addressMapDetails').addEventListener('toggle', () => {
+        if ($('addressMapDetails').open && addressMap) {
+            setTimeout(() => addressMap.invalidateSize(), 180);
+        }
     });
 
     let lastAddressSearchAt = 0;
@@ -296,7 +323,6 @@
         } catch (error) { notice(error.message, true); }
     });
     $('passwordForm').addEventListener('submit', async e => { e.preventDefault(); const next=$('newPassword').value; if(next!==$('repeatPassword').value){notice('Новые пароли не совпадают.',true);return;} try { await api('/account/change-password','POST',{currentPassword:$('currentPassword').value,newPassword:next}); e.target.reset(); notice('Пароль успешно изменён.'); } catch(err){notice(err.message,true);} });
-    $('reviewForm').addEventListener('submit', async e => { e.preventDefault(); try { await api('/account/reviews','POST',{productId:Number($('reviewProductId').value),rating:Number($('reviewRating').value),text:$('reviewText').value.trim()}); e.target.reset(); notice('Спасибо! Отзыв опубликован.'); await loadReviews(); } catch(err){notice(err.message,true);} });
     document.addEventListener('click', async e => {
         const fav=e.target.closest('[data-favorite-remove]'); const edit=e.target.closest('[data-review-edit]'); const del=e.target.closest('[data-review-delete]');
         try {
@@ -305,6 +331,17 @@
             if(del && confirm('Удалить этот отзыв?')){await api('/account/reviews/'+del.dataset.reviewDelete,'DELETE');notice('Отзыв удалён.');await loadReviews();}
         } catch(err){notice(err.message,true);}
     });
+    $('walletHistoryToggle').addEventListener('click', () => {
+        const host = $('walletTransactions');
+        const toggle = $('walletHistoryToggle');
+        const expanded = toggle.getAttribute('aria-expanded') === 'true';
+        host.classList.toggle('is-collapsed', expanded);
+        toggle.setAttribute('aria-expanded', String(!expanded));
+        toggle.textContent = expanded
+            ? 'Показать все операции (' + host.querySelectorAll('.wallet-transaction').length + ')'
+            : 'Свернуть историю';
+    });
+
     $('walletTopUpButton').addEventListener('click', () => {
         $('walletTopUpNotice').textContent = '';
         $('walletTopUpDialog').showModal();
