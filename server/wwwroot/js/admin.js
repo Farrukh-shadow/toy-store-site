@@ -11,6 +11,17 @@
 
     let categories = [], brands = [], ageGroups = [], warehouses = [], pickupPoints = [], roles = [], users = [], orders = [], statuses = [];
     let productPage = 1;
+    let productImages = [];
+    function renderProductImagePreviews() {
+        const box = $('productImagePreviews'); if (!box) return; box.replaceChildren();
+        productImages.forEach((url, index) => {
+            const item=document.createElement('div'); item.className='product-image-preview-item';
+            const image=document.createElement('img'); image.src=asset(url); image.alt='Фотография товара '+(index+1);
+            const remove=document.createElement('button'); remove.type='button'; remove.className='admin-small danger'; remove.textContent='Удалить';
+            remove.addEventListener('click',()=>{productImages.splice(index,1);renderProductImagePreviews();});
+            item.append(image,remove); box.appendChild(item);
+        });
+    }
 
     function requireAdmin() {
         if (!localStorage.getItem('token')) {
@@ -106,6 +117,8 @@
         $('productForm').reset();
         $('productId').value = '';
         $('productImageUrl').value = '';
+        $('productImageFile').value = '';
+        productImages = []; renderProductImagePreviews();
         $('productImagePreview').hidden = true;
         $('productImagePreview').removeAttribute('src');
         $('stockRows').replaceChildren();
@@ -148,8 +161,9 @@
             $('productRetailPrice').value = p.retailPrice;
             $('productPurchasePrice').value = p.purchasePrice;
             $('productDiscount').value = p.discountPercent;
-            $('productImageUrl').value = p.imageUrl || '';
-            if (p.imageUrl) { $('productImagePreview').src = asset(p.imageUrl); $('productImagePreview').hidden = false; }
+            productImages = Array.isArray(p.images) && p.images.length ? [...p.images] : (p.imageUrl ? [p.imageUrl] : []);
+            $('productImageUrl').value = productImages[0] || ''; renderProductImagePreviews();
+            if (productImages[0]) { $('productImagePreview').src = asset(productImages[0]); $('productImagePreview').hidden = false; }
             $('productAttributes').value = (p.attributes || []).map(x => x.name + ': ' + x.value).join('\n');
             (p.stock || []).forEach(addStockRow);
             openProductEditor();
@@ -164,14 +178,16 @@
     $('addStockRow').addEventListener('click', () => addStockRow());
 
     $('uploadProductImage').addEventListener('click', async () => {
-        const file = $('productImageFile').files[0];
-        if (!file) { notice('Выберите файл изображения товара.', true); return; }
+        const files = [...$('productImageFile').files];
+        if (!files.length) { notice('Выберите одну или несколько фотографий товара.', true); return; }
+        if (productImages.length + files.length > 12) { notice('Можно добавить не более 12 фотографий.', true); return; }
         try {
-            const result = await uploadFile('/admin/products/image', file);
-            $('productImageUrl').value = result.imageUrl;
-            $('productImagePreview').src = asset(result.imageUrl);
-            $('productImagePreview').hidden = false;
-            notice('Изображение загружено. Сохраните карточку товара.');
+            for (const file of files) { const result = await uploadFile('/admin/products/image', file); productImages.push(result.imageUrl); }
+            $('productImageUrl').value = productImages[0] || '';
+            $('productImagePreview').src = productImages[0] ? asset(productImages[0]) : '';
+            $('productImagePreview').hidden = !productImages.length;
+            renderProductImagePreviews(); $('productImageFile').value = '';
+            notice('Фотографии загружены. Сохраните карточку товара.');
         } catch (error) { notice(error.message, true); }
     });
 
@@ -194,8 +210,8 @@
             categoryId:Number($('productCategory').value), brandId:Number($('productBrand').value),
             ageGroupId:$('productAgeGroup').value ? Number($('productAgeGroup').value) : null,
             retailPrice:Number($('productRetailPrice').value), purchasePrice:Number($('productPurchasePrice').value),
-            discountPercent:Number($('productDiscount').value), imageUrl:$('productImageUrl').value || null,
-            attributes, stock
+            discountPercent:Number($('productDiscount').value), imageUrl:productImages[0] || null,
+            images:productImages, attributes, stock
         };
         try {
             if (id) await api('/admin/products/' + id, 'PUT', body);
