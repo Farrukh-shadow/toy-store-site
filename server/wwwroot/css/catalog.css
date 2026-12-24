@@ -654,3 +654,51 @@ main {
     max-width: 580px;
     margin-bottom: 20px;
 }
+
+/* Кнопка избранного на карточке товара */
+.favorite-button {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 5;
+    width: 42px;
+    height: 42px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.92);
+    color: #888888;
+    font-size: 29px;
+    line-height: 1;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    transition: color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.favorite-button:hover {
+    color: #e94f55;
+    transform: scale(1.1);
+}
+
+.favorite-button.active {
+    color: #e94f55;
+    background: #ffffff;
+}
+
+.favorite-button:focus-visible {
+    outline: 2px solid #e94f55;
+    outline-offset: 3px;
+}
+
+@media (max-width: 650px) {
+    .favorite-button {
+        top: 8px;
+        right: 8px;
+        width: 36px;
+        height: 36px;
+        font-size: 25px;
+    }
+}
