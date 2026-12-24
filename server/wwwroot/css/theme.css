@@ -658,3 +658,20 @@ body .footer {
         animation: none !important;
     }
 }
+
+
+/* Fix contrast for footer and promo action in dark mode. */
+:root[data-theme="dark"] body .footer {
+    background-color: #111218;
+    color: #f0f1f4;
+}
+
+:root[data-theme="dark"] body .promo-strip a {
+    background-color: #f0f1f4;
+    color: #17181d;
+}
+
+:root[data-theme="dark"] body .promo-strip a:hover {
+    background-color: #ffffff;
+    color: #0d2925;
+}
