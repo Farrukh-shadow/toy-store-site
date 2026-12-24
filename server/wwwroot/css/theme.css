@@ -67,3 +67,6 @@ body{background:var(--page-bg);color:var(--text);transition:background .2s,color
 .theme-toggle{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:7px 11px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--text);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}.theme-toggle:hover{border-color:var(--accent)}
 .product-image-previews{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}.product-image-preview-item{display:flex;flex-direction:column;gap:6px;align-items:center}.product-image-preview-item img{width:82px;height:82px;object-fit:contain;padding:5px;background:var(--surface-soft);border:1px solid var(--line);border-radius:5px}
 @media(max-width:650px){.theme-toggle{font-size:12px;padding:6px 8px}}
+
+/* На стартовой странице нет обычной шапки — закрепляем переключатель в углу. */
+.welcome-screen #themeToggle{position:fixed;top:18px;right:18px;z-index:1000}

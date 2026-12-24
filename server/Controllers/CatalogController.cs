@@ -8,9 +8,16 @@ namespace ToyStore.Api.Controllers;
 [ApiController, Route("api")]
 public class CatalogController(ToyStoreContext db) : ControllerBase
 {
+    private static readonly string[] StoreCategories =
+        ["Мягкие игрушки", "Коллекционные фигурки", "Аксессуары"];
+
     [HttpGet("categories")]
     public async Task<IActionResult> Categories() =>
-        Ok(await db.Categories.OrderBy(c => c.Name).Select(c => new { c.Id, c.Name }).ToListAsync());
+        Ok(await db.Categories
+            .Where(c => StoreCategories.Contains(c.Name))
+            .OrderBy(c => Array.IndexOf(StoreCategories, c.Name))
+            .Select(c => new { c.Id, c.Name })
+            .ToListAsync());
 
     [HttpGet("brands")]
     public async Task<IActionResult> Brands() =>
