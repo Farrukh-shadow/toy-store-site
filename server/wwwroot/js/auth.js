@@ -134,13 +134,6 @@ authForm.addEventListener('submit', async event => {
     }
 });
 
-// Google пока не подключён
-
-document.getElementById('googleBtn').addEventListener('click', () => {
-    document.getElementById('authError').textContent =
-        'Вход через Google пока не подключён.';
-});
-
 // Гостевой доступ
 
 guestLink.addEventListener('click', () => {

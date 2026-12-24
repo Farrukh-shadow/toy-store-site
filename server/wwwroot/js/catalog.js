@@ -3,6 +3,7 @@ const PAGE_SIZE = 12;
 let currentPage = 1;
 let categories = [];
 let currentProducts = [];
+let brandNamesById = new Map();
 
 const demoCategories = [
     { id: 1, name: 'Мягкие игрушки' },
@@ -132,15 +133,25 @@ async function loadBrands() {
 
     try {
         const brands = await api('/brands');
+        brandNamesById = new Map(
+            brands.map(brand => [String(brand.id), brand.name])
+        );
 
         brands.forEach(brand => {
             const option = makeElement('option', '', brand.name);
             option.value = brand.id;
             select.appendChild(option);
         });
-
     } catch (error) {
-        // Список брендов недоступен без сервера.
+        const names = [...new Set(
+            demoProducts.map(product => product.brand).filter(Boolean)
+        )].sort((a, b) => a.localeCompare(b, 'ru'));
+
+        names.forEach(name => {
+            const option = makeElement('option', '', name);
+            option.value = 'demo:' + name;
+            select.appendChild(option);
+        });
     }
 }
 
@@ -334,7 +345,14 @@ function filterDemoProducts() {
     }
 
     if (brand) {
-        // Для демо можно будет добавить фильтрацию по брендам.
+        const selectedBrand = brand.startsWith('demo:')
+            ? brand.slice(5)
+            : brandNamesById.get(String(brand));
+
+        result = result.filter(product => selectedBrand
+            ? String(product.brand || '').toLocaleLowerCase('ru') === selectedBrand.toLocaleLowerCase('ru')
+            : String(product.brandId || '') === String(brand)
+        );
     }
 
     if ($('stock').checked) {
@@ -491,6 +509,17 @@ function initializeCatalog() {
                 loadProducts();
             });
         });
+
+    const showDiscounts = event => {
+        event.preventDefault();
+        $('sort').value = 'discount';
+        currentPage = 1;
+        loadProducts();
+        $('catalog').scrollIntoView({ behavior: 'smooth' });
+    };
+
+    $('discountsNavLink').addEventListener('click', showDiscounts);
+    $('discountsLink').addEventListener('click', showDiscounts);
 
     loadProducts();
 }
