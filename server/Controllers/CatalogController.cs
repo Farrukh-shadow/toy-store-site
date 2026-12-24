@@ -74,6 +74,7 @@ public class CatalogController(ToyStoreContext db) : ControllerBase
             x.Name,
             x.Description,
             x.ImageUrl,
+            Images = x.ProductImages.OrderBy(i => i.SortOrder).Select(i => i.ImageUrl).ToList(),
             Category = x.Category.Name,
             Brand = x.Brand.Name,
             AgeGroup = x.AgeGroup == null ? null : x.AgeGroup.Name,
