@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Товар — SCP Toy Store</title>
+    <link rel="stylesheet" href="css/theme.css">
     <link rel="stylesheet" href="css/catalog.css">
     <link rel="stylesheet" href="css/product.css">
     <script src="js/api.js" defer></script>
@@ -103,8 +104,22 @@
 
                 <div class="review-form-placeholder">
                     <h3>Оставить отзыв</h3>
-                    <p>Форма отправки отзыва будет подключена после согласования API с серверной частью.</p>
+                    <p id="reviewFormHint" class="review-form-hint">Оставьте оценку и расскажите о товаре.</p>
                     <a href="login.html?mode=login" id="reviewLoginLink" hidden>Войдите, чтобы оставить отзыв</a>
+                    <form id="productReviewForm" class="product-review-form" hidden>
+                        <label for="productReviewRating">Оценка</label>
+                        <select id="productReviewRating" required>
+                            <option value="5">5 — Отлично</option>
+                            <option value="4">4 — Хорошо</option>
+                            <option value="3">3 — Нормально</option>
+                            <option value="2">2 — Плохо</option>
+                            <option value="1">1 — Очень плохо</option>
+                        </select>
+                        <label for="productReviewText">Комментарий</label>
+                        <textarea id="productReviewText" rows="3" maxlength="2000" required placeholder="Поделитесь впечатлениями о товаре"></textarea>
+                        <button class="primary-button" type="submit" id="productReviewSubmit">Опубликовать отзыв</button>
+                        <p id="productReviewMessage" class="product-review-message" role="status"></p>
+                    </form>
                 </div>
             </section>
         </section>
