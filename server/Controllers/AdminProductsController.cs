@@ -16,7 +16,7 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
         string? Sku, string? Name, string? Description,
         int CategoryId, int BrandId, int? AgeGroupId,
         decimal RetailPrice, decimal PurchasePrice, int DiscountPercent,
-        string? ImageUrl, List<AttributeDto>? Attributes, List<StockDto>? Stock);
+        string? ImageUrl, List<string>? Images, List<AttributeDto>? Attributes, List<StockDto>? Stock);
 
     private static readonly string[] AllowedExt = { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
     private const long MaxImageBytes = 5 * 1024 * 1024;
@@ -91,6 +91,8 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
 
         var p = new Product();
         Apply(p, d);
+        foreach (var image in CleanImageList(d.Images, d.ImageUrl)) p.ProductImages.Add(image);
+        if (p.ProductImages.Count > 0) p.ImageUrl = p.ProductImages.OrderBy(i => i.SortOrder).First().ImageUrl;
         foreach (var a in CleanAttributes(d.Attributes)) p.ProductAttributes.Add(a);
         foreach (var s in d.Stock ?? new List<StockDto>())
             p.Stocks.Add(new Stock { WarehouseId = s.WarehouseId, Quantity = s.Quantity, Reserved = s.Reserved });
@@ -108,6 +110,7 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
     {
         var p = await db.Products
             .Include(x => x.ProductAttributes)
+            .Include(x => x.ProductImages)
             .Include(x => x.Stocks)
             .FirstOrDefaultAsync(x => x.Id == id);
         if (p == null) return NotFound(new { error = "Товар не найден" });
@@ -115,8 +118,15 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
         var error = await Validate(d, id);
         if (error != null) return BadRequest(new { error });
 
-        var oldImage = p.ImageUrl;
+        var oldImages = p.ProductImages.Select(i => i.ImageUrl).Append(p.ImageUrl).Where(x => !string.IsNullOrWhiteSpace(x)).Distinct().ToList();
         Apply(p, d);
+        if (d.Images != null)
+        {
+            db.ProductImages.RemoveRange(p.ProductImages.ToList());
+            p.ProductImages.Clear();
+            foreach (var image in CleanImageList(d.Images, d.ImageUrl)) p.ProductImages.Add(image);
+            p.ImageUrl = p.ProductImages.OrderBy(i => i.SortOrder).Select(i => i.ImageUrl).FirstOrDefault();
+        }
 
         if (d.Attributes != null)
         {
@@ -143,7 +153,7 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
         }
 
         await db.SaveChangesAsync();
-        if (oldImage != p.ImageUrl) await DeleteUploaded(oldImage);
+        foreach (var oldImage in oldImages.Where(x => x != p.ImageUrl && !p.ProductImages.Any(i => i.ImageUrl == x))) await DeleteUploaded(oldImage);
         return Ok(await LoadDetail(id));
     }
 
@@ -157,10 +167,11 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
             return Conflict(new { error = "Нельзя удалить товар: он есть в заказах. Обнулите остаток или скройте товар скидкой/ценой." });
 
         await db.CartItems.Where(c => c.ProductId == id).ExecuteDeleteAsync();   // из корзин убираем
-        var image = p.ImageUrl;
+        var images = await db.ProductImages.Where(i => i.ProductId == id).Select(i => i.ImageUrl).ToListAsync();
+        images.Add(p.ImageUrl ?? string.Empty);
         db.Products.Remove(p);   // остатки, характеристики, отзывы и избранное удаляются каскадом в БД
         await db.SaveChangesAsync();
-        await DeleteUploaded(image);
+        foreach (var image in images.Distinct()) await DeleteUploaded(image);
         return Ok(new { ok = true });
     }
 
@@ -198,8 +209,10 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
         if (d.RetailPrice > 99999999m || d.PurchasePrice > 99999999m) return "Слишком большая цена";
         if (d.DiscountPercent < 0 || d.DiscountPercent > 100) return "Скидка должна быть от 0 до 100";
 
-        var img = Clean(d.ImageUrl);
-        if (img != null && !(img.StartsWith("/") || img.StartsWith("http://") || img.StartsWith("https://")))
+        var imageUrls = (d.Images ?? new List<string>()).Append(d.ImageUrl ?? string.Empty)
+            .Select(Clean).Where(x => x != null).Distinct().ToList();
+        if (imageUrls.Count > 12) return "Можно добавить не более 12 фотографий";
+        if (imageUrls.Any(img => !(img!.StartsWith("/") || img.StartsWith("http://") || img.StartsWith("https://"))))
             return "Ссылка на изображение должна начинаться с / или http(s)://";
 
         if (!await db.Categories.AnyAsync(c => c.Id == d.CategoryId)) return "Категория не найдена";
@@ -253,6 +266,13 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
         p.DiscountPercent = d.DiscountPercent;
     }
 
+    private static List<ProductImage> CleanImageList(List<string>? images, string? fallbackImage)
+    {
+        var urls = (images ?? new List<string>()).Append(fallbackImage ?? string.Empty)
+            .Select(Clean).Where(url => url != null).Distinct().Take(12).ToList();
+        return urls.Select((url, index) => new ProductImage { ImageUrl = url!, SortOrder = index }).ToList();
+    }
+
     private static List<ProductAttribute> CleanAttributes(List<AttributeDto>? list)
     {
         var result = new List<ProductAttribute>();
@@ -268,6 +288,7 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
         await db.Products.Where(x => x.Id == id).Select(x => new
         {
             x.Id, x.Sku, x.Name, x.Description, x.ImageUrl,
+            Images = x.ProductImages.OrderBy(i => i.SortOrder).Select(i => i.ImageUrl),
             x.CategoryId, Category = x.Category.Name,
             x.BrandId, Brand = x.Brand.Name,
             x.AgeGroupId, AgeGroup = x.AgeGroup == null ? null : x.AgeGroup.Name,
@@ -286,7 +307,7 @@ public class AdminProductsController(ToyStoreContext db, IWebHostEnvironment env
         if (string.IsNullOrEmpty(url) || !url.StartsWith(UploadUrl)) return;
         var name = Path.GetFileName(url);
         if (string.IsNullOrEmpty(name)) return;
-        if (await db.Products.AnyAsync(p => p.ImageUrl == url)) return;
+        if (await db.Products.AnyAsync(p => p.ImageUrl == url) || await db.ProductImages.AnyAsync(i => i.ImageUrl == url)) return;
         try
         {
             var path = Path.Combine(UploadDir, name);
