@@ -561,7 +561,7 @@ async function loadProducts() {
 
 // События интерфейса
 
-function initializeCatalog() {
+async function initializeCatalog() {
     updateHeader();
 
     loadCategories();
