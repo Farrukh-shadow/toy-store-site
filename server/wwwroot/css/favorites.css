@@ -1,0 +1,44 @@
+.favorites-page {
+    min-height: 55vh;
+    padding-top: 35px;
+    padding-bottom: 60px;
+}
+
+.favorites-section h1 {
+    margin: 9px 0 0;
+    font-size: 30px;
+}
+
+.favorites-message {
+    margin: 20px 0;
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+.favorite-open-link {
+    display: inline-flex;
+    margin-top: 14px;
+    padding: 10px 14px;
+    border-radius: 5px;
+    background: var(--accent);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.favorites-back-link {
+    display: inline-block;
+    margin-top: 30px;
+    color: var(--accent);
+    font-weight: 700;
+}
+
+@media (max-width: 650px) {
+    .favorites-page {
+        padding-top: 20px;
+    }
+
+    .favorites-section h1 {
+        font-size: 25px;
+    }
+}
