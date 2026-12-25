@@ -149,28 +149,51 @@ async function loadBrands() {
     }
 }
 
-// Избранные товары хранятся в этом браузере.
-function getFavoriteIds() {
-    try {
-        const ids = JSON.parse(localStorage.getItem('favoriteProducts'));
-        return Array.isArray(ids) ? ids.map(String) : [];
-    } catch {
-        return [];
+// Избранное загружается с сервера и привязано к аккаунту.
+let favoriteIds = new Set();
+
+async function loadFavoriteIds() {
+    if (!['client', 'admin'].includes(getRole())) {
+        favoriteIds.clear();
+        return;
     }
+
+    const items = await api('/account/favorites');
+    favoriteIds = new Set(items.map(item => String(item.id)));
+
+    // Переносим старые избранные товары из localStorage в аккаунт.
+    let oldIds = [];
+    try {
+        const saved = JSON.parse(localStorage.getItem('favoriteProducts'));
+        if (Array.isArray(saved)) oldIds = saved.map(String);
+    } catch {
+        oldIds = [];
+    }
+
+    for (const id of oldIds) {
+        if (favoriteIds.has(id)) continue;
+        try {
+            await api('/account/favorites/' + encodeURIComponent(id), 'POST');
+            favoriteIds.add(id);
+        } catch (error) {
+            console.warn('Не удалось перенести товар в избранное:', id, error);
+        }
+    }
+
+    localStorage.removeItem('favoriteProducts');
 }
 
-function saveFavoriteIds(ids) {
-    try {
-        localStorage.setItem('favoriteProducts', JSON.stringify(ids));
-    } catch (error) {
-        console.warn('Не удалось сохранить избранное:', error);
-    }
+function updateFavoriteButton(button, active) {
+    button.textContent = active ? '♥' : '♡';
+    button.classList.toggle('active', active);
+    button.title = active ? 'Убрать из избранного' : 'Добавить в избранное';
+    button.setAttribute('aria-label', button.title);
+    button.setAttribute('aria-pressed', String(active));
 }
 
 function createFavoriteButton(product) {
     const id = String(product.id);
-    const isFavorite = getFavoriteIds().includes(id);
-
+    const isFavorite = favoriteIds.has(id);
     const button = makeElement(
         'button',
         isFavorite ? 'favorite-button active' : 'favorite-button',
@@ -182,27 +205,31 @@ function createFavoriteButton(product) {
     button.setAttribute('aria-label', button.title);
     button.setAttribute('aria-pressed', String(isFavorite));
 
-    button.addEventListener('click', event => {
+    button.addEventListener('click', async event => {
         event.preventDefault();
         event.stopPropagation();
 
-        const ids = getFavoriteIds();
-        const index = ids.indexOf(id);
-
-        if (index >= 0) {
-            ids.splice(index, 1);
-        } else {
-            ids.push(id);
+        if (!['client', 'admin'].includes(getRole())) {
+            if (getRole() === 'guest') location.href = 'login.html?mode=login';
+            else alert('Избранное доступно покупателям.');
+            return;
         }
 
-        saveFavoriteIds(ids);
-
-        const active = ids.includes(id);
-        button.textContent = active ? '♥' : '♡';
-        button.classList.toggle('active', active);
-        button.title = active ? 'Убрать из избранного' : 'Добавить в избранное';
-        button.setAttribute('aria-label', button.title);
-        button.setAttribute('aria-pressed', String(active));
+        const wasFavorite = favoriteIds.has(id);
+        button.disabled = true;
+        try {
+            await api(
+                '/account/favorites/' + encodeURIComponent(id),
+                wasFavorite ? 'DELETE' : 'POST'
+            );
+            if (wasFavorite) favoriteIds.delete(id);
+            else favoriteIds.add(id);
+            updateFavoriteButton(button, !wasFavorite);
+        } catch (error) {
+            alert(error.message || 'Не удалось обновить избранное.');
+        } finally {
+            button.disabled = false;
+        }
     });
 
     return button;
@@ -534,7 +561,7 @@ async function loadProducts() {
 
 // События интерфейса
 
-function initializeCatalog() {
+async function initializeCatalog() {
     updateHeader();
 
     loadCategories();
@@ -575,6 +602,12 @@ function initializeCatalog() {
 
     $('discountsNavLink').addEventListener('click', showDiscounts);
     $('discountsLink').addEventListener('click', showDiscounts);
+
+    try {
+        await loadFavoriteIds();
+    } catch (error) {
+        console.warn('Не удалось загрузить избранное с сервера:', error);
+    }
 
     loadProducts();
 }
